@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Activity – Word</title>
+  <style>
+/* ==========================================================================
+   Student Activity – Word-style interface
+   ========================================================================== */
+:root {
+  --word-blue: #2b579a;
+  --word-blue-dark: #1e3f73;
+  --word-blue-light: #e8f0fb;
+  --ribbon-bg: #f3f3f3;
+  --ribbon-border: #d5d5d5;
+  --canvas-bg: #e6e6e6;
+  --text: #252423;
+  --muted: #605e5c;
+  --green: #107c10;
+  --green-dark: #0b5a0b;
+  --red: #c42b1c;
+  --page-w: 816px;          /* 8.5in at 96dpi */
+  --page-min-h: 1056px;     /* 11in */
+  --page-pad: 96px;         /* "Normal" margins (1in) */
+  --ui-font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --doc-font: Calibri, Carlito, "Segoe UI", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: var(--ui-font); color: var(--text); background: var(--canvas-bg); }
+[hidden] { display: none !important; }
+button { font-family: inherit; cursor: pointer; }
+.icon { width: 20px; height: 20px; flex: none; display: block; }
+
+.w-logo {
+  display: inline-grid; place-items: center;
+  width: 26px; height: 26px; border-radius: 5px;
+  background: linear-gradient(135deg, #41a5ee 0%, #2b7cd3 45%, #185abd 100%);
+  color: #fff; font-weight: 700; font-size: 16px; font-family: var(--ui-font);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+}
+.w-logo.big { width: 56px; height: 56px; border-radius: 12px; font-size: 32px; }
+
+/* ------------------------------ Welcome ------------------------------ */
+.welcome {
+  min-height: 100%; display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(circle at 20% 10%, #dbe8fb 0, transparent 45%),
+              radial-gradient(circle at 85% 90%, #d6f0dc 0, transparent 40%), #eef2f7;
+}
+.welcome-card {
+  width: min(520px, 100%); background: #fff; border-radius: 18px;
+  padding: 36px 40px 40px; box-shadow: 0 12px 40px rgba(24, 90, 189, .15);
+  border-top: 8px solid var(--word-blue);
+}
+.welcome-top { display: flex; align-items: center; gap: 14px; }
+.welcome-school { margin: 0; font-size: 18px; color: var(--muted); font-weight: 600; }
+.welcome h1 { font-size: 40px; margin: 22px 0 6px; }
+.welcome-activity { font-size: 19px; margin: 0 0 26px; color: var(--muted); line-height: 1.5; }
+.welcome-activity strong { color: var(--word-blue); font-size: 24px; }
+.field-label { display: block; font-size: 19px; font-weight: 600; margin: 18px 0 8px; }
+.req { color: var(--red); }
+.optional { font-weight: 400; color: var(--muted); font-size: 16px; }
+.field {
+  width: 100%; font-size: 22px; padding: 14px 16px; border: 2px solid #b9c3d0;
+  border-radius: 10px; font-family: inherit; outline: none; background: #fff;
+}
+.field:focus { border-color: var(--word-blue); box-shadow: 0 0 0 4px rgba(24,90,189,.15); }
+.field.invalid { border-color: var(--red); box-shadow: 0 0 0 4px rgba(196,43,28,.12); }
+.grade-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 4px; border-radius: 12px; }
+.grade-grid.invalid { box-shadow: 0 0 0 3px rgba(196,43,28,.35); }
+.grade-btn {
+  font-size: 19px; font-weight: 700; padding: 14px 6px; border-radius: 12px; border: 2px solid #b9c3d0;
+  background: #fff; color: var(--text); transition: transform .05s;
+}
+.grade-btn:hover { border-color: var(--word-blue); background: var(--word-blue-light); }
+.grade-btn.selected { background: var(--word-blue); border-color: var(--word-blue); color: #fff; box-shadow: 0 3px 0 var(--word-blue-dark); }
+.grade-btn:active { transform: translateY(2px); }
+@media (max-width: 480px) { .grade-grid { grid-template-columns: repeat(3, 1fr); } }
+.field-error { color: var(--red); font-size: 17px; font-weight: 600; margin: 8px 0 0; }
+.btn-start {
+  margin-top: 28px; width: 100%; font-size: 24px; font-weight: 700; padding: 16px;
+  color: #fff; background: var(--word-blue); border: 0; border-radius: 12px;
+  box-shadow: 0 4px 0 var(--word-blue-dark); transition: transform .05s;
+}
+.btn-start:hover { background: #1f66cf; }
+.btn-start:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--word-blue-dark); }
+
+/* ------------------------------ App shell (Word 2016 look) ------------------------------ */
+.app { height: 100%; display: flex; flex-direction: column; overflow: hidden; font-size: 13px; }
+
+.titlebar {
+  height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between;
+  background: var(--word-blue); color: #fff; padding: 0 0 0 8px; gap: 12px;
+}
+.tb-left, .tb-right { display: flex; align-items: center; gap: 2px; min-width: 0; height: 100%; }
+.tb-left { width: 260px; }
+.tb-right { min-width: 260px; justify-content: flex-end; }
+.qa { background: transparent; border: 0; color: #fff; width: 30px; height: 28px; border-radius: 2px; display: grid; place-items: center; }
+.qa .icon { width: 17px; height: 17px; }
+.qa:hover { background: rgba(255,255,255,.18); }
+.tb-title { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; text-align: center; }
+.signin {
+  background: #fff; color: var(--word-blue); font-size: 12.5px; font-weight: 600; padding: 3px 12px;
+  margin-right: 10px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 1px;
+}
+.win {
+  width: 46px; height: 100%; display: grid; place-items: center; background: transparent; border: 0;
+  color: #fff; font-size: 13px;
+}
+.win .icon { width: 15px; height: 15px; }
+button.win:hover { background: rgba(255,255,255,.18); }
+.win.deco { cursor: default; opacity: .85; }
+
+.tabs {
+  flex: none; display: flex; align-items: flex-end; gap: 0; padding: 0 6px; background: var(--word-blue);
+  height: 32px; overflow-x: auto; scrollbar-width: none;
+}
+.tab {
+  border: 0; background: transparent; font-size: 13px; padding: 7px 13px 8px; color: #fff; white-space: nowrap;
+  height: 30px; line-height: 1;
+}
+.tab:hover { background: rgba(255,255,255,.15); }
+.tab.active { background: var(--ribbon-bg); color: var(--word-blue); }
+.tellme {
+  display: flex; align-items: center; gap: 6px; margin-left: 14px; color: #fff; align-self: center; flex: none;
+}
+.tellme .icon { width: 17px; height: 17px; }
+.tellme input {
+  background: transparent; border: 0; color: #fff; font: inherit; font-size: 13px; width: 210px; outline: none;
+  padding: 5px 4px; border-bottom: 1px solid transparent;
+}
+.tellme input::placeholder { color: #e6eefb; }
+.tellme input:focus { background: #fff; color: var(--text); border-radius: 2px; }
+.tellme input:focus::placeholder { color: #888; }
+
+.ribbon {
+  flex: none; background: var(--ribbon-bg); border-bottom: 1px solid var(--ribbon-border);
+  overflow-x: auto; position: relative;
+}
+.ribbon.collapsed .ribbon-panel { display: none !important; }
+.ribbon.collapsed { height: 6px; overflow: hidden; }
+.ribbon-collapse {
+  position: absolute; right: 6px; bottom: 4px; border: 0; background: transparent; font-size: 14px;
+  color: #555; width: 22px; height: 20px; border-radius: 2px;
+}
+.ribbon-collapse:hover { background: #e1e1e1; }
+.ribbon.collapsed .ribbon-collapse { display: none; }
+.ribbon-panel { display: none; padding: 4px 34px 0 4px; min-height: 96px; }
+.ribbon-panel.active { display: flex; align-items: stretch; }
+.panel-note { align-self: center; font-size: 15px; color: #444; padding: 0 16px; }
+.group { display: flex; flex-direction: column; padding: 0 6px; border-right: 1px solid #d5d5d5; flex: none; margin: 2px 0 4px; }
+.group:last-of-type { border-right: 0; }
+.group-body { display: flex; align-items: center; gap: 2px; flex: 1; }
+.group-body.col { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+.group-label { text-align: center; font-size: 11.5px; color: #666; padding: 2px 0 0; }
+.row { display: flex; gap: 1px; align-items: center; }
+.stack { display: flex; flex-direction: column; gap: 1px; }
+.sep { width: 1px; height: 22px; background: #d5d5d5; margin: 0 3px; }
+.mini-label { font-size: 12px; color: var(--muted); }
+
+.rb {
+  min-width: 28px; height: 28px; border: 1px solid transparent; border-radius: 0; background: transparent;
+  display: inline-flex; align-items: center; justify-content: center; gap: 1px; color: #333;
+  padding: 0 4px; position: relative; font-size: 13px;
+}
+.rb .icon { width: 18px; height: 18px; }
+.rb.sm { height: 25px; min-width: 26px; }
+.rb.sm .icon { width: 16px; height: 16px; }
+.rb:hover { background: #dce6f4; border-color: #c5d5ec; }
+.rb.active { background: #c5d5ec; border-color: #a5bde0; }
+.rb .glyph { font-size: 16px; font-family: Georgia, "Times New Roman", serif; line-height: 1; }
+.rb .glyph.sans { font-family: var(--ui-font); font-size: 15px; }
+.rb .glyph.small { font-size: 13px; }
+.rb .glyph.it { font-style: italic; }
+.rb .glyph sup, .rb .glyph sub { font-size: 9px; }
+.rb .glyph.effects { color: #2e75b6; text-shadow: 0 0 3px #9dc3e6; font-weight: 700; }
+.rb .big-glyph { font-size: 28px; font-weight: 700; }
+.rb.big { flex-direction: column; height: 72px; min-width: 52px; padding: 4px 6px; gap: 4px; }
+.rb.big .icon { width: 30px; height: 30px; }
+.rb.big span { font-size: 12px; line-height: 1.1; white-space: nowrap; }
+.rb.paste .icon { width: 34px; height: 34px; color: #9b6a24; }
+.color-btn { padding-bottom: 5px; }
+.color-btn .color-bar { position: absolute; left: 5px; right: 14px; bottom: 3px; height: 4px; }
+.caret { font-size: 8px; color: #666; margin-left: 1px; }
+.rsel {
+  height: 24px; font-size: 12.5px; border: 1px solid #c6c6c6; border-radius: 0; padding: 0 4px;
+  background: #fff; font-family: inherit; min-width: 48px;
+}
+.rsel.wide { width: 140px; }
+
+.styles { gap: 0; border: 1px solid #c6c6c6; background: #fff; height: 62px; align-self: center; flex: none; }
+.style-card {
+  width: 74px; height: 60px; border: 1px solid transparent; background: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 2px;
+}
+.style-card:hover { border-color: #a5bde0; background: #e9f0fa; }
+.style-card.active { border-color: #7aa0d8; background: #dce6f4; }
+.style-card small { font-size: 11px; color: #444; white-space: nowrap; }
+.style-more { width: 18px; height: 60px; border: 0; border-left: 1px solid #c6c6c6; background: #fff; font-size: 10px; color: #555; }
+.style-more:hover { background: #e9f0fa; }
+.s-normal { font-family: var(--doc-font); font-size: 12px; }
+.s-title { font-family: "Calibri Light", var(--doc-font); font-size: 22px; }
+.s-h1 { font-family: "Calibri Light", var(--doc-font); font-size: 15px; color: #2f5496; }
+.s-h2 { font-family: "Calibri Light", var(--doc-font); font-size: 13px; color: #2f5496; }
+
+.pens { gap: 6px; flex-wrap: wrap; max-width: 260px; }
+.swatch {
+  width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #bbb; padding: 0;
+}
+.swatch.square { border-radius: 3px; }
+.swatch.active { box-shadow: 0 0 0 3px var(--word-blue); }
+.pen-size .dot { display: block; border-radius: 50%; background: var(--text); margin-top: 6px; }
+
+/* ------------------------------ Rulers ------------------------------ */
+.ruler-row { flex: none; background: var(--canvas-bg); padding: 4px 0 2px; overflow: hidden; border-bottom: 1px solid #d0d0d0; }
+.ruler {
+  margin: 0 auto; height: 18px; background: #fff; position: relative;
+  font-size: 9.5px; color: #555; font-family: var(--ui-font);
+}
+.ruler .margin-shade { position: absolute; top: 0; bottom: 0; background: #c8c8c8; }
+.ruler .tick { position: absolute; top: 50%; width: 1px; background: #777; transform: translateY(-50%); }
+.ruler .num { position: absolute; top: 2px; transform: translateX(-50%); }
+.ruler .indent { position: absolute; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; transform: translateX(-50%); }
+.ruler .indent.top { top: 0; border-top: 6px solid #8a8a8a; }
+.ruler .indent.bottom { bottom: 0; border-bottom: 6px solid #8a8a8a; }
+.vruler {
+  position: absolute; left: 4px; top: 18px; width: 16px; background: #fff; font-size: 9px; color: #555;
+  font-family: var(--ui-font); z-index: 1; transform-origin: top left;
+}
+.vruler .margin-shade { position: absolute; left: 0; right: 0; background: #c8c8c8; }
+.vruler .tick { position: absolute; left: 50%; height: 1px; background: #777; transform: translateX(-50%); }
+.vruler .num { position: absolute; left: 50%; transform: translate(-50%, -50%); }
+
+/* ------------------------------ Document canvas ------------------------------ */
+.canvas { flex: 1; overflow: auto; background: var(--canvas-bg); padding: 18px 28px 40px; position: relative; }
+.zoom-box { width: max-content; margin: 0 auto; }
+.page {
+  width: var(--page-w); min-height: var(--page-min-h); background: #fff;
+  padding: var(--page-pad); margin: 0 auto;
+  box-shadow: 0 0 0 1px #d4d4d4, 0 2px 6px rgba(0,0,0,.12);
+  display: flex; flex-direction: column; font-family: var(--doc-font); color: #000;
+}
+.page.landscape { --page-w: 1056px; --page-min-h: 816px; }
+.page.border-box { outline: 2px solid #333; outline-offset: -48px; }
+.page.border-double { outline: 6px double #1f3864; outline-offset: -44px; }
+.page.border-fun { outline: 8px dashed #ff8c00; outline-offset: -44px; }
+
+.work {
+  flex: 1; outline: none; font-size: 11pt; line-height: 1.08; word-wrap: break-word; caret-color: #000;
+  min-height: 600px;
+}
+.work p { margin: 0 0 8pt; }
+.work p.nospace { margin: 0; line-height: 1; }
+.work p.title { font-family: "Calibri Light", var(--doc-font); font-size: 28pt; margin: 0 0 6pt; line-height: 1; letter-spacing: -.5px; }
+.work p.subtitle { color: #5a5a5a; font-size: 11pt; letter-spacing: .08em; margin: 0 0 8pt; }
+.work h1 { font-family: "Calibri Light", var(--doc-font); font-size: 16pt; color: #2f5496; font-weight: 400; margin: 12pt 0 4pt; line-height: 1.08; }
+.work h2 { font-family: "Calibri Light", var(--doc-font); font-size: 13pt; color: #2f5496; font-weight: 400; margin: 6pt 0 2pt; line-height: 1.08; }
+.work > *:first-child { margin-top: 0; }
+.work ul, .work ol { margin: 0 0 8pt; padding-left: 36px; }
+.work ol.multi { list-style-type: decimal; }
+.work ol.multi ol { list-style-type: lower-alpha; }
+.work ol.multi ol ol { list-style-type: lower-roman; }
+.work hr { border: 0; border-top: 1.5px solid #555; margin: 12pt 0; }
+.work table { border-collapse: collapse; margin: 6pt 0 10pt; width: 100%; }
+.work td, .work th { border: 1px solid #000; padding: 4px 7px; min-width: 40px; height: 22px; vertical-align: top; }
+.work img.doc-img { max-width: 100%; height: auto; cursor: pointer; }
+.work img.doc-img.selected { outline: 2px solid var(--word-blue); outline-offset: 2px; }
+.work.show-marks p::after, .work.show-marks h1::after, .work.show-marks h2::after, .work.show-marks li::after { content: "¶"; color: #8aa4cf; margin-left: 2px; font-weight: 400; font-style: normal; }
+.work.painter-on { cursor: copy; }
+.drawing {
+  position: relative; margin: 6pt 0 10pt; border: 1.5px dashed #9fb7da;
+  background: transparent; max-width: 100%; width: 100%;
+}
+.drawing canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+.drawing.eraser canvas { cursor: cell; }
+.drawing-del {
+  position: absolute; top: -14px; right: -14px; width: 28px; height: 28px; border-radius: 50%;
+  border: 0; background: var(--red); color: #fff; font-size: 18px; line-height: 1; display: none;
+}
+.drawing:hover .drawing-del { display: block; }
+.canvas-snapshot { display: block; width: 100%; height: auto; }
+
+/* Views */
+.app.view-web .page { width: auto; min-height: calc(100vh - 260px); box-shadow: none; }
+.app.view-web .zoom-box { width: auto; }
+.app.view-web .canvas { padding: 0; background: #fff; }
+.app.view-web .ruler-row, .app.view-web .vruler { display: none; }
+.app.view-read .tabs, .app.view-read .ribbon, .app.view-read .ruler-row, .app.view-read .vruler { display: none; }
+.app.view-read .canvas { background: #f7f2e7; }
+
+/* ------------------------------ Status bar ------------------------------ */
+
+.statusbar {
+  flex: none; height: 24px; display: flex; align-items: center; justify-content: space-between;
+  background: #f3f3f3; border-top: 1px solid #d6d6d6; font-size: 11.5px; color: #444; padding: 0 8px;
+}
+.sb-left, .sb-right { display: flex; align-items: center; gap: 16px; white-space: nowrap; overflow: hidden; }
+.sb-acc { display: inline-flex; align-items: center; gap: 4px; }
+.sb-acc .icon { width: 13px; height: 13px; }
+.sb-right { gap: 4px; }
+.sb-view { border: 0; background: transparent; width: 26px; height: 20px; display: grid; place-items: center; color: #555; }
+.sb-view .icon { width: 14px; height: 14px; }
+.sb-view.active { background: #d6d6d6; }
+.sb-view:hover { background: #e3e3e3; }
+.sb-view:last-of-type { margin-right: 14px; }
+.sb-btn { border: 0; background: transparent; font-size: 15px; width: 20px; height: 20px; color: #444; }
+.sb-btn:hover { background: #e1e1e1; }
+#zoomSlider { width: 100px; accent-color: #555; }
+.sb-zoom { min-width: 38px; text-align: right; }
+
+/* ------------------------------ Find panel ------------------------------ */
+.find-panel {
+  position: fixed; right: 18px; top: 190px; z-index: 58; width: 300px; background: #fff;
+  border: 1px solid #bbb; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 12px 14px; font-size: 14px;
+}
+.fp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.fp-close { border: 0; background: transparent; font-size: 14px; width: 26px; height: 26px; }
+.fp-close:hover { background: #eee; }
+.find-panel label { display: block; margin-bottom: 8px; color: #444; }
+.find-panel input { display: block; width: 100%; margin-top: 3px; font-size: 15px; padding: 6px 8px; border: 1px solid #aaa; }
+.fp-actions { display: flex; gap: 6px; }
+.fp-actions button { flex: 1; padding: 7px 4px; font-size: 13px; border: 1px solid #aaa; background: #f4f4f4; }
+.fp-actions button:hover { background: #dce6f4; }
+.fp-msg { margin-top: 8px; color: #555; min-height: 18px; }
+
+.tell-list { min-width: 260px; }
+.tell-list button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 10px; font-size: 14px; }
+.tell-list button:hover, .tell-list button.hot { background: #dce6f4; }
+.menu-list button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 12px; font-size: 14px; min-width: 190px; }
+.menu-list button:hover { background: #dce6f4; }
+
+/* ------------------------------ Popover ------------------------------ */
+.popover {
+  position: fixed; z-index: 60; background: #fff; border: 1px solid #c8c8c8; border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.18); padding: 12px;
+}
+.pop-title { font-size: 13px; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.pop-grid { display: grid; gap: 6px; }
+.pop-grid.colors { grid-template-columns: repeat(6, 32px); }
+.pop-grid.emoji { grid-template-columns: repeat(6, 44px); }
+.pop-grid.emoji button { font-size: 26px; height: 44px; border: 1px solid transparent; background: transparent; border-radius: 6px; }
+.pop-grid.emoji button:hover { background: #eef3fb; border-color: #c7d7f0; }
+.pop-none { margin-top: 10px; width: 100%; padding: 8px; border: 1px solid #ccc; background: #fafafa; border-radius: 6px; font-size: 14px; }
+.table-grid { display: grid; grid-template-columns: repeat(8, 24px); gap: 3px; }
+.table-grid span { width: 24px; height: 24px; border: 1px solid #bbb; background: #fff; cursor: pointer; }
+.table-grid span.on { background: #cfe0f8; border-color: var(--word-blue); }
+.table-size { margin-top: 8px; text-align: center; font-size: 14px; font-weight: 600; }
+
+/* ------------------------------ Image toolbar ------------------------------ */
+.img-toolbar {
+  position: fixed; z-index: 55; display: flex; gap: 4px; background: #fff; padding: 6px;
+  border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); border: 1px solid #ccc;
+}
+.img-toolbar button { font-size: 14px; padding: 8px 10px; border: 1px solid #ddd; background: #fafafa; border-radius: 6px; }
+.img-toolbar button:hover { background: #eef3fb; }
+.img-toolbar .danger { color: var(--red); }
+
+/* ------------------------------ Backstage ------------------------------ */
+.backstage { position: fixed; inset: 0; z-index: 70; display: flex; background: #fff; }
+.bs-nav { width: 280px; background: var(--word-blue); color: #fff; padding: 16px 0; display: flex; flex-direction: column; gap: 4px; }
+.bs-nav button {
+  display: flex; align-items: center; gap: 12px; border: 0; background: transparent; color: #fff;
+  font-size: 18px; text-align: left; padding: 14px 24px;
+}
+.bs-nav button:hover { background: rgba(255,255,255,.15); }
+.bs-back { margin-bottom: 18px; }
+.bs-main { flex: 1; padding: 40px 56px; overflow: auto; }
+.bs-main h2 { font-size: 34px; font-weight: 400; margin: 0 0 24px; }
+.bs-info { display: grid; grid-template-columns: max-content 1fr; gap: 12px 28px; font-size: 17px; margin: 0; }
+.bs-info dt { color: var(--muted); }
+.bs-info dd { margin: 0; font-weight: 600; }
+.bs-note { margin-top: 32px; max-width: 560px; font-size: 16px; color: #444; line-height: 1.5; background: #f3f7fd; padding: 14px 18px; border-radius: 8px; }
+
+/* ------------------------------ Modal ------------------------------ */
+.modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(20, 30, 50, .45); display: grid; place-items: center; padding: 20px; }
+.modal {
+  width: min(520px, 100%); background: #fff; border-radius: 16px; padding: 30px 32px 26px; text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,.3); animation: pop .15s ease-out;
+}
+@keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+.modal-icon { font-size: 54px; line-height: 1; margin-bottom: 10px; }
+.modal h2 { margin: 0 0 10px; font-size: 25px; }
+.modal-body { font-size: 18px; color: #333; line-height: 1.5; }
+.modal-body .small { font-size: 14px; color: var(--muted); margin-top: 12px; }
+.modal-body .tech { font-size: 13px; color: var(--muted); margin-top: 12px; background: #f6f6f6; padding: 8px 10px; border-radius: 6px; text-align: left; word-break: break-word; }
+.modal-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+.mbtn { font-size: 19px; font-weight: 700; padding: 13px 24px; border-radius: 10px; border: 2px solid #c8c8c8; background: #fff; min-width: 140px; }
+.mbtn:hover { background: #f4f4f4; }
+.mbtn.primary { background: var(--word-blue); border-color: var(--word-blue); color: #fff; }
+.mbtn.primary:hover { background: var(--word-blue-dark); }
+.mbtn.success { background: var(--green); border-color: var(--green); color: #fff; }
+.mbtn.danger { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* ------------------------------ Loading & toast ------------------------------ */
+.loading { position: fixed; inset: 0; z-index: 100; background: rgba(255,255,255,.88); display: grid; place-items: center; }
+.loading-card { text-align: center; }
+.loading-card p { font-size: 24px; font-weight: 700; margin: 18px 0 6px; color: var(--word-blue); }
+.loading-card small { font-size: 16px; color: var(--muted); }
+.spinner { width: 70px; height: 70px; margin: 0 auto; border-radius: 50%; border: 8px solid #d6e3f6; border-top-color: var(--word-blue); animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast {
+  position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 95;
+  background: #323130; color: #fff; padding: 12px 22px; border-radius: 10px; font-size: 16px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: 90vw; text-align: center;
+}
+
+.toast-action {
+  margin-left: 14px; font-size: 16px; font-weight: 700; color: #9cc8ff; background: transparent;
+  border: 2px solid #9cc8ff; border-radius: 8px; padding: 4px 14px;
+}
+.toast-action:hover { background: rgba(156,200,255,.15); }
+
+/* Off-screen copy of the page used to take the screenshot */
+.capture-root { position: absolute; left: 0; top: 0; z-index: -1; background: #fff; }
+.capture-root .page { box-shadow: none; margin: 0; }
+.capture-bar {
+  display: flex; align-items: center; gap: 12px; background: var(--word-blue); color: #fff;
+  padding: 10px 16px; font-family: var(--ui-font); font-size: 16px; font-weight: 600;
+}
+.capture-bar .w-logo { background: #fff; color: var(--word-blue); }
+.capture-bar .capture-time { margin-left: auto; font-weight: 400; font-size: 14px; white-space: nowrap; }
+
+/* ------------------------------ Responsive ------------------------------ */
+@media (max-width: 1100px) { .tellme { display: none; } }
+@media (max-width: 900px) {
+  .tb-title { display: none; }
+  .tb-left, .tb-right { width: auto; }
+  .sb-left > span:nth-child(n+3) { display: none; }
+  .canvas { padding: 12px 8px 30px; }
+  .bs-nav { width: 200px; }
+  .bs-main { padding: 24px; }
+}
+@media (max-width: 600px) {
+  .welcome-card { padding: 28px 22px 30px; }
+  .welcome h1 { font-size: 32px; }
+  .sb-left span:nth-child(n+3) { display: none; }
+  #zoomSlider { width: 70px; }
+}
+
+/* ------------------------------ Print ------------------------------ */
+@media print {
+  body { background: #fff; }
+  .titlebar, .tabs, .ribbon, .ruler-row, .statusbar, .no-capture, .drawing-del,
+  .welcome, .backstage, .popover, .modal-backdrop, .toast, .img-toolbar { display: none !important; }
+  .app, .canvas { height: auto; overflow: visible; padding: 0; display: block; }
+  .zoom-box { zoom: 1 !important; }
+  .page { box-shadow: none; width: auto; min-height: 0; padding: 0; }
+  .work.is-empty::before { content: none; }
+}
+</style>
+  <!-- Teacher settings -->
+  <script>
+/* =====================================================================
+   TEACHER SETTINGS — this is the only file you normally need to edit.
+   ===================================================================== */
+window.APP_CONFIG = {
+
+  /* 1) Shown on the welcome screen. */
+  SCHOOL_NAME: 'ICT Class',
+  DOCUMENT_NAME: 'Document1',          // shown in the Word title bar: "Document1 - Word"
+
+  /* 2) Student details */
+  REQUIRE_FIRST_AND_LAST_NAME: true,   // true = student must type at least two names
+  ASK_GRADE: true,                     // students must choose their grade on the start screen
+  GRADES: ['KG', 'Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6'],
+
+  /* 3) Quality of "Download a picture" (2 = sharp, readable text). */
+  CAPTURE_SCALE: 2,
+  JPEG_QUALITY: 0.9,
+
+  /* 4) The activity. Change these to make a new activity.
+        "id" must be different for every activity (it keeps saved drafts separate).
+        The title appears on the welcome screen, the window title and the page footer. */
+  ACTIVITY: {
+    id: 'favourite-animal-01',
+    title: 'My Favourite Animal',
+    /* Optional text already in the work area when the student starts ('' = empty). */
+    starterHTML: ''
+  }
+};
+</script>
+  <!-- Backup screenshot library (used on Safari / iPad, where the built-in method is blocked) -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+</head>
+<body>
+
+<!-- =============================== WELCOME SCREEN =============================== -->
+<section id="welcome" class="welcome">
+  <div class="welcome-card">
+    <div class="welcome-top">
+      <span class="w-logo big" aria-hidden="true">W</span>
+      <p class="welcome-school" id="welcomeSchool">ICT Class</p>
+    </div>
+    <h1>Welcome! 👋</h1>
+    <p class="welcome-activity">Today’s activity:<br><strong id="welcomeActivity">Activity</strong></p>
+
+    <form id="nameForm" novalidate autocomplete="off">
+      <label for="studentName" class="field-label">Type your full name <span class="req">*</span></label>
+      <input id="studentName" class="field" maxlength="60" placeholder="e.g. Sara Ahmed" required aria-describedby="nameError">
+      <p class="field-error" id="nameError" role="alert" hidden></p>
+
+      <div id="gradeField" hidden>
+        <p class="field-label" id="gradeLabel">Choose your grade <span class="req">*</span></p>
+        <div class="grade-grid" id="gradeGrid" role="radiogroup" aria-labelledby="gradeLabel"></div>
+        <p class="field-error" id="gradeError" role="alert" hidden>Please choose your grade.</p>
+      </div>
+
+      <button type="submit" class="btn-start">Start Activity ▶</button>
+    </form>
+  </div>
+</section>
+
+<!-- =============================== WORD WORKSPACE =============================== -->
+<div id="app" class="app" hidden>
+
+  <!-- Title bar -->
+  <header class="titlebar">
+    <div class="tb-left">
+      <button class="qa" data-action="saveDraft" title="Save (Ctrl+S)"><i data-icon="save"></i></button>
+      <button class="qa" data-action="undo" title="Undo (Ctrl+Z)"><i data-icon="undo"></i></button>
+      <button class="qa" data-action="redo" title="Redo (Ctrl+Y)"><i data-icon="redo"></i></button>
+    </div>
+    <div class="tb-title" id="docTitle">Document1 - Word</div>
+    <div class="tb-right">
+      <span class="signin" title="Student"><span id="chipName">Student</span></span>
+      <button class="win" data-action="ribbonToggle" title="Ribbon Display Options"><i data-icon="ribbonOpts"></i></button>
+      <span class="win deco" aria-hidden="true">&#8212;</span>
+      <button class="win" data-action="fullscreen" title="Full screen"><i data-icon="maximize"></i></button>
+      <span class="win deco" aria-hidden="true">&#10005;</span>
+    </div>
+  </header>
+
+  <!-- Ribbon tabs -->
+  <nav class="tabs" role="tablist" aria-label="Ribbon">
+    <button class="tab" data-action="openFile" role="tab">File</button>
+    <button class="tab active" data-tab="home" role="tab" aria-selected="true">Home</button>
+    <button class="tab" data-tab="insert" role="tab">Insert</button>
+    <button class="tab" data-tab="draw" role="tab">Draw</button>
+    <button class="tab" data-tab="design" role="tab">Design</button>
+    <button class="tab" data-tab="layout" role="tab">Layout</button>
+    <button class="tab" data-tab="references" role="tab">References</button>
+    <button class="tab" data-tab="mailings" role="tab">Mailings</button>
+    <button class="tab" data-tab="review" role="tab">Review</button>
+    <button class="tab" data-tab="view" role="tab">View</button>
+    <button class="tab" data-tab="help" role="tab">Help</button>
+    <div class="tellme">
+      <i data-icon="bulb"></i>
+      <input id="tellMe" type="text" placeholder="Tell me what you want to do" autocomplete="off" aria-label="Tell me what you want to do">
+    </div>
+  </nav>
+
+  <!-- Ribbon panels -->
+  <div class="ribbon" id="ribbon">
+
+    <!-- HOME -->
+    <div class="ribbon-panel active" data-panel="home">
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big paste" data-action="paste" title="Paste (Ctrl+V)"><i data-icon="paste"></i><span>Paste</span></button>
+          <div class="stack">
+            <button class="rb sm" data-action="cut" title="Cut (Ctrl+X)"><i data-icon="cut"></i></button>
+            <button class="rb sm" data-action="copy" title="Copy (Ctrl+C)"><i data-icon="copy"></i></button>
+            <button class="rb sm" id="painterBtn" data-action="formatPainter" title="Format Painter: copy the look of the selected text, then select other text"><i data-icon="painter"></i></button>
+          </div>
+        </div>
+        <div class="group-label">Clipboard</div>
+      </div>
+
+      <div class="group">
+        <div class="group-body col">
+          <div class="row">
+            <select id="fontName" class="rsel wide" title="Font">
+              <option value="Calibri">Calibri (Body)</option>
+              <option value="Calibri Light">Calibri Light (Headings)</option>
+              <option value="Arial">Arial</option>
+              <option value="Comic Sans MS">Comic Sans MS</option>
+              <option value="Times New Roman">Times New Roman</option>
+              <option value="Verdana">Verdana</option>
+              <option value="Georgia">Georgia</option>
+              <option value="Trebuchet MS">Trebuchet MS</option>
+              <option value="Courier New">Courier New</option>
+            </select>
+            <select id="fontSize" class="rsel" title="Font Size">
+              <option>8</option><option>9</option><option>10</option><option selected>11</option><option>12</option>
+              <option>14</option><option>16</option><option>18</option><option>20</option><option>22</option><option>24</option>
+              <option>26</option><option>28</option><option>36</option><option>48</option><option>72</option>
+            </select>
+            <button class="rb" data-action="growFont" title="Increase Font Size"><span class="glyph sans">A<sup>^</sup></span></button>
+            <button class="rb" data-action="shrinkFont" title="Decrease Font Size"><span class="glyph sans small">A<sup>ˇ</sup></span></button>
+            <button class="rb" data-action="changeCase" title="Change Case"><span class="glyph sans">Aa</span><span class="caret">▾</span></button>
+            <button class="rb" data-action="clearFormat" title="Clear All Formatting"><i data-icon="clear"></i></button>
+          </div>
+          <div class="row">
+            <button class="rb" data-cmd="bold" title="Bold (Ctrl+B)"><b class="glyph">B</b></button>
+            <button class="rb" data-cmd="italic" title="Italic (Ctrl+I)"><i class="glyph it">I</i></button>
+            <button class="rb" data-cmd="underline" title="Underline (Ctrl+U)"><u class="glyph">U</u></button>
+            <button class="rb" data-cmd="strikeThrough" title="Strikethrough"><s class="glyph sans small">abc</s></button>
+            <button class="rb" data-cmd="subscript" title="Subscript"><span class="glyph sans small">x<sub>2</sub></span></button>
+            <button class="rb" data-cmd="superscript" title="Superscript"><span class="glyph sans small">x<sup>2</sup></span></button>
+            <button class="rb" data-action="textEffects" title="Text Effects"><span class="glyph sans effects">A</span><span class="caret">▾</span></button>
+            <button class="rb color-btn" data-action="highlight" title="Text Highlight Color">
+              <i data-icon="highlighter"></i><span class="color-bar" id="highlightBar"></span><span class="caret">▾</span>
+            </button>
+            <button class="rb color-btn" data-action="fontColor" title="Font Color">
+              <span class="glyph sans">A</span><span class="color-bar" id="fontColorBar"></span><span class="caret">▾</span>
+            </button>
+          </div>
+        </div>
+        <div class="group-label">Font</div>
+      </div>
+
+      <div class="group">
+        <div class="group-body col">
+          <div class="row">
+            <button class="rb" data-cmd="insertUnorderedList" title="Bullets"><i data-icon="bullets"></i></button>
+            <button class="rb" data-cmd="insertOrderedList" title="Numbering"><i data-icon="numbers"></i></button>
+            <button class="rb" data-action="multilevel" title="Multilevel List"><i data-icon="multilevel"></i></button>
+            <span class="sep"></span>
+            <button class="rb" data-cmd="outdent" title="Decrease Indent"><i data-icon="outdent"></i></button>
+            <button class="rb" data-cmd="indent" title="Increase Indent"><i data-icon="indent"></i></button>
+            <span class="sep"></span>
+            <button class="rb" data-action="sort" title="Sort A to Z"><i data-icon="sort"></i></button>
+            <button class="rb" id="marksBtn" data-action="showMarks" title="Show/Hide ¶"><span class="glyph sans">¶</span></button>
+          </div>
+          <div class="row">
+            <button class="rb" data-cmd="justifyLeft" title="Align Left"><i data-icon="alignLeft"></i></button>
+            <button class="rb" data-cmd="justifyCenter" title="Center"><i data-icon="alignCenter"></i></button>
+            <button class="rb" data-cmd="justifyRight" title="Align Right"><i data-icon="alignRight"></i></button>
+            <button class="rb" data-cmd="justifyFull" title="Justify"><i data-icon="alignJustify"></i></button>
+            <span class="sep"></span>
+            <button class="rb" data-action="lineSpacingMenu" title="Line and Paragraph Spacing"><i data-icon="spacing"></i><span class="caret">▾</span></button>
+            <button class="rb" data-action="shading" title="Shading"><i data-icon="bucket"></i><span class="caret">▾</span></button>
+            <button class="rb" data-action="borders" title="Borders"><i data-icon="borders"></i><span class="caret">▾</span></button>
+          </div>
+        </div>
+        <div class="group-label">Paragraph</div>
+      </div>
+
+      <div class="group">
+        <div class="group-body styles">
+          <button class="style-card" data-style="normal" title="Normal"><span class="s-normal">AaBbCcDd</span><small>¶ Normal</small></button>
+          <button class="style-card" data-style="nospace" title="No Spacing"><span class="s-normal">AaBbCcDd</span><small>¶ No Spac...</small></button>
+          <button class="style-card" data-style="h1" title="Heading 1"><span class="s-h1">AaBbCc</span><small>Heading 1</small></button>
+          <button class="style-more" data-action="moreStyles" title="More styles">▾</button>
+        </div>
+        <div class="group-label">Styles</div>
+      </div>
+
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big" data-action="editing" title="Find, Replace, Select"><i data-icon="search"></i><span>Editing ▾</span></button>
+        </div>
+        <div class="group-label">&nbsp;</div>
+      </div>
+    </div>
+
+    <!-- INSERT -->
+    <div class="ribbon-panel" data-panel="insert">
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big" data-action="table" title="Insert a table"><i data-icon="table"></i><span>Table ▾</span></button>
+        </div>
+        <div class="group-label">Tables</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big" data-action="picture" title="Insert a picture from this computer"><i data-icon="picture"></i><span>Pictures</span></button>
+          <button class="rb big" data-action="icons" title="Insert an icon"><i data-icon="smile"></i><span>Icons ▾</span></button>
+          <button class="rb big" data-action="drawing" title="Insert a drawing canvas"><i data-icon="brush"></i><span>Drawing</span></button>
+        </div>
+        <div class="group-label">Illustrations</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big" data-action="hr" title="Insert a horizontal line"><i data-icon="line"></i><span>Line</span></button>
+          <button class="rb big" data-action="date" title="Insert today's date"><i data-icon="calendar"></i><span>Date &amp; Time</span></button>
+        </div>
+        <div class="group-label">Text</div>
+      </div>
+    </div>
+
+    <!-- DRAW -->
+    <div class="ribbon-panel" data-panel="draw">
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big" data-action="drawing" title="Add a new drawing canvas"><i data-icon="brush"></i><span>Drawing Canvas</span></button>
+        </div>
+        <div class="group-label">Insert</div>
+      </div>
+      <div class="group">
+        <div class="group-body pens" id="penColors"></div>
+        <div class="group-label">Pens</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big pen-size" data-size="3" title="Thin pen"><span class="dot" style="width:6px;height:6px"></span><span>Thin</span></button>
+          <button class="rb big pen-size active" data-size="6" title="Medium pen"><span class="dot" style="width:11px;height:11px"></span><span>Medium</span></button>
+          <button class="rb big pen-size" data-size="12" title="Thick pen"><span class="dot" style="width:18px;height:18px"></span><span>Thick</span></button>
+        </div>
+        <div class="group-label">Thickness</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big" id="eraserBtn" data-action="eraser" title="Eraser"><i data-icon="eraser"></i><span>Eraser</span></button>
+          <button class="rb big" data-action="clearDrawing" title="Clear the drawing"><i data-icon="trash"></i><span>Clear</span></button>
+        </div>
+        <div class="group-label">Tools</div>
+      </div>
+    </div>
+
+    <!-- DESIGN -->
+    <div class="ribbon-panel" data-panel="design">
+      <div class="group">
+        <div class="group-body pens" id="pageColors"></div>
+        <div class="group-label">Page Color</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big border-btn active" data-pborder="none" title="No page border"><i data-icon="portrait"></i><span>None</span></button>
+          <button class="rb big border-btn" data-pborder="box" title="Box border"><i data-icon="boxBorder"></i><span>Box</span></button>
+          <button class="rb big border-btn" data-pborder="double" title="Double border"><i data-icon="doubleBorder"></i><span>Double</span></button>
+          <button class="rb big border-btn" data-pborder="fun" title="Colourful border"><i data-icon="funBorder"></i><span>Colourful</span></button>
+        </div>
+        <div class="group-label">Page Borders</div>
+      </div>
+    </div>
+
+    <!-- LAYOUT -->
+    <div class="ribbon-panel" data-panel="layout">
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big margin-btn" data-margin="48" title="Narrow margins"><i data-icon="margins"></i><span>Narrow</span></button>
+          <button class="rb big margin-btn active" data-margin="96" title="Normal margins"><i data-icon="margins"></i><span>Normal</span></button>
+          <button class="rb big margin-btn" data-margin="130" title="Wide margins"><i data-icon="margins"></i><span>Wide</span></button>
+        </div>
+        <div class="group-label">Margins</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big orient-btn active" data-orient="portrait" title="Portrait"><i data-icon="portrait"></i><span>Portrait</span></button>
+          <button class="rb big orient-btn" data-orient="landscape" title="Landscape"><i data-icon="landscape"></i><span>Landscape</span></button>
+        </div>
+        <div class="group-label">Orientation</div>
+      </div>
+      <div class="group">
+        <div class="group-body col">
+          <label class="mini-label" for="lineSpacing">Line spacing (whole page)</label>
+          <select id="lineSpacing" class="rsel">
+            <option value="1.08" selected>1.08</option><option value="1">1.0</option><option value="1.15">1.15</option><option value="1.5">1.5</option><option value="2">2.0</option>
+          </select>
+        </div>
+        <div class="group-label">Paragraph</div>
+      </div>
+    </div>
+
+    <!-- REFERENCES -->
+    <div class="ribbon-panel" data-panel="references">
+      <div class="panel-note">ℹ️ Footnotes, citations and tables of contents are not needed for this activity.</div>
+    </div>
+
+    <!-- MAILINGS -->
+    <div class="ribbon-panel" data-panel="mailings">
+      <div class="panel-note">ℹ️ Envelopes, labels and mail merge are not needed for this activity.</div>
+    </div>
+
+    <!-- REVIEW -->
+    <div class="ribbon-panel" data-panel="review">
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big active" id="spellBtn" data-action="spelling" title="Show spelling mistakes"><i data-icon="spell"></i><span>Spelling</span></button>
+          <button class="rb big" data-action="wordCount" title="Word Count"><i data-icon="count"></i><span>Word Count</span></button>
+        </div>
+        <div class="group-label">Proofing</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big" id="readBtn" data-action="readAloud" title="Read Aloud"><i data-icon="speaker"></i><span>Read Aloud</span></button>
+        </div>
+        <div class="group-label">Speech</div>
+      </div>
+    </div>
+
+    <!-- VIEW -->
+    <div class="ribbon-panel" data-panel="view">
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big view-btn" data-view="read" title="Read Mode"><i data-icon="book"></i><span>Read Mode</span></button>
+          <button class="rb big view-btn active" data-view="print" title="Print Layout"><i data-icon="portrait"></i><span>Print Layout</span></button>
+          <button class="rb big view-btn" data-view="web" title="Web Layout"><i data-icon="globe"></i><span>Web Layout</span></button>
+        </div>
+        <div class="group-label">Views</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big active" id="rulerBtn" data-action="ruler" title="Ruler"><i data-icon="ruler"></i><span>Ruler</span></button>
+        </div>
+        <div class="group-label">Show</div>
+      </div>
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big" data-action="zoomOut" title="Zoom out"><i data-icon="zoomOut"></i><span>Zoom Out</span></button>
+          <button class="rb big" data-action="zoom100" title="100%"><i data-icon="hundred"></i><span>100%</span></button>
+          <button class="rb big" data-action="zoomIn" title="Zoom in"><i data-icon="zoomIn"></i><span>Zoom In</span></button>
+          <button class="rb big" data-action="zoomFit" title="Page Width"><i data-icon="fit"></i><span>Page Width</span></button>
+        </div>
+        <div class="group-label">Zoom</div>
+      </div>
+    </div>
+
+    <!-- HELP -->
+    <div class="ribbon-panel" data-panel="help">
+      <div class="group">
+        <div class="group-body">
+          <button class="rb big" data-help="picture" title="How do I add a picture?"><i data-icon="picture"></i><span>Add a picture</span></button>
+          <button class="rb big" data-help="format" title="How do I make text bold or coloured?"><span class="glyph big-glyph">B</span><span>Change text</span></button>
+          <button class="rb big" data-help="draw" title="How do I draw?"><i data-icon="brush"></i><span>Draw</span></button>
+          <button class="rb big" data-help="save" title="Is my work saved?"><i data-icon="save"></i><span>Saving</span></button>
+        </div>
+        <div class="group-label">How do I…?</div>
+      </div>
+    </div>
+
+    <button class="ribbon-collapse" data-action="ribbonToggle" title="Collapse the Ribbon">^</button>
+  </div>
+
+  <!-- Horizontal ruler -->
+  <div class="ruler-row" id="rulerRow"><div class="ruler" id="ruler"></div></div>
+
+  <!-- Document canvas -->
+  <main class="canvas" id="canvas">
+    <div class="vruler" id="vruler"></div>
+    <div class="zoom-box" id="zoomBox">
+      <article class="page" id="page">
+        <div id="work" class="work" contenteditable="true" spellcheck="true"
+             role="textbox" aria-multiline="true" aria-label="Document"></div>
+      </article>
+    </div>
+  </main>
+
+
+  <!-- Status bar -->
+  <footer class="statusbar">
+    <div class="sb-left">
+      <span id="sbPages">Page 1 of 1</span>
+      <span id="sbWords">0 words</span>
+      <span>English (United States)</span>
+      <span class="sb-acc"><i data-icon="accessibility"></i>Accessibility: Good to go</span>
+      <span id="sbSaved"></span>
+    </div>
+    <div class="sb-right">
+      <button class="sb-view" data-view="read" title="Read Mode"><i data-icon="book"></i></button>
+      <button class="sb-view active" data-view="print" title="Print Layout"><i data-icon="portrait"></i></button>
+      <button class="sb-view" data-view="web" title="Web Layout"><i data-icon="globe"></i></button>
+      <button class="sb-btn" data-action="zoomOut" title="Zoom Out">−</button>
+      <input type="range" id="zoomSlider" min="50" max="200" step="10" value="100" aria-label="Zoom">
+      <button class="sb-btn" data-action="zoomIn" title="Zoom In">+</button>
+      <span id="sbZoom" class="sb-zoom">100%</span>
+    </div>
+  </footer>
+
+  <!-- Find & Replace panel -->
+  <div class="find-panel" id="findPanel" hidden>
+    <div class="fp-head"><b>Find and Replace</b><button class="fp-close" data-action="closeFind" title="Close">✕</button></div>
+    <label>Find what <input id="findInput" type="text" autocomplete="off"></label>
+    <label>Replace with <input id="replaceInput" type="text" autocomplete="off"></label>
+    <div class="fp-actions">
+      <button data-action="findNext">Find Next</button>
+      <button data-action="replaceOne">Replace</button>
+      <button data-action="replaceAll">Replace All</button>
+    </div>
+    <div class="fp-msg" id="findMsg"></div>
+  </div>
+</div>
+
+<!-- =============================== OVERLAYS =============================== -->
+
+<!-- File menu (backstage) -->
+<div id="backstage" class="backstage" hidden>
+  <aside class="bs-nav">
+    <button class="bs-back" data-action="closeFile"><i data-icon="back"></i> Back</button>
+    <button class="bs-item" data-action="saveDraft"><i data-icon="save"></i> Save my work</button>
+    <button class="bs-item" data-action="downloadPicture"><i data-icon="download"></i> Download a picture</button>
+    <button class="bs-item" data-action="print"><i data-icon="print"></i> Print</button>
+    <button class="bs-item" data-action="startOver"><i data-icon="restart"></i> Start over</button>
+  </aside>
+  <section class="bs-main">
+    <h2>Info</h2>
+    <dl class="bs-info">
+      <dt>Student</dt><dd id="bsName">—</dd>
+      <dt>Activity</dt><dd id="bsActivity">—</dd>
+      <dt>Saved on this computer</dt><dd id="bsSaved">Not yet</dd>
+    </dl>
+    <p class="bs-note">Your work is saved on this computer automatically while you work. To keep a copy, use <b>Download a picture</b>.</p>
+  </section>
+</div>
+
+<div id="popover" class="popover" hidden></div>
+
+<div id="imgToolbar" class="img-toolbar" hidden>
+  <button data-img="smaller" title="Make smaller">➖ Smaller</button>
+  <button data-img="bigger" title="Make bigger">➕ Bigger</button>
+  <button data-img="left" title="Move left">⬅</button>
+  <button data-img="center" title="Center">⬌</button>
+  <button data-img="right" title="Move right">➡</button>
+  <button data-img="delete" class="danger" title="Delete picture">🗑 Delete</button>
+</div>
+
+<div id="modal" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-icon" id="modalIcon"></div>
+    <h2 id="modalTitle"></h2>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<div id="loading" class="loading" hidden role="alert" aria-busy="true">
+  <div class="loading-card">
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="loadingText">Please wait…</p>
+    <small>Please wait. Do not close this page.</small>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<input type="file" id="pictureInput" accept="image/*" hidden>
+<script>
+/* ==========================================================================
+   Student Activity – Word-style workspace
+   Sections:
+     1. Setup & helpers        6. Drawing boxes
+     2. Welcome screen         7. Layout / Review / View
+     3. Workspace start        8. Drafts (saved on this computer)
+     4. Editor & ribbon        9. Screenshot capture
+     5. Insert (pictures…)
+                              11. Dialogs, toast, File menu
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  /* ---------------------------------------------------------------------
+     1. SETUP & HELPERS
+     --------------------------------------------------------------------- */
+  const CFG = window.APP_CONFIG || {};
+  const ACT = CFG.ACTIVITY || {};
+  const PAGE_HEIGHT = { portrait: 1056, landscape: 816 };
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+  const timeStr = (d) => new Date(d).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const dateStr = (d) => new Date(d).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
+  const newId = () => 'sub-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+  };
+
+  const state = {
+    name: '', klass: '',
+    version: 0,                 // goes up every time the work changes
+    zoom: 1,
+    margin: 96, orientation: 'portrait', pageColor: '#ffffff', lineSpacing: '1.08', pageBorder: 'none', painter: null, view: 'print',
+    fontColor: '#c00000', highlight: '#ffff00',
+    pen: { color: '#1f1f1f', size: 6, eraser: false },
+    activeCanvas: null,
+    savedRange: null,
+    lastSavedAt: null,
+    selectedImg: null
+  };
+
+  const el = {};
+  ['welcome', 'nameForm', 'studentName', 'nameError', 'gradeField', 'gradeGrid', 'gradeError', 'app', 'docTitle', 'chipName',
+    'canvas', 'zoomBox', 'page', 'work', 'instructions', 'phName', 'phClass', 'phClassWrap', 'phDate', 'pfSchool',
+    'pfActivity', 'sbPages', 'sbWords', 'sbSaved', 'sbZoom', 'zoomSlider',
+    'fontName', 'fontSize', 'fontColorBar', 'highlightBar', 'lineSpacing', 'popover', 'imgToolbar', 'modal',
+    'modalIcon', 'modalTitle', 'modalBody', 'modalActions', 'loading', 'loadingText', 'toast', 'pictureInput',
+    'backstage', 'bsName', 'bsActivity', 'bsSaved', 'ruler', 'rulerRow', 'penColors', 'pageColors',
+    'eraserBtn', 'spellBtn', 'readBtn', 'rulerBtn', 'welcomeSchool', 'welcomeActivity',
+    'vruler', 'ribbon', 'tellMe', 'findPanel', 'findInput', 'replaceInput', 'findMsg', 'painterBtn', 'marksBtn'
+  ].forEach((id) => { el[id] = document.getElementById(id); });
+
+  /* Simple line icons (drawn for this project) */
+  const ICONS = {
+    save: '<path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M7 3v6h9V3"/><rect x="7" y="13" width="10" height="7"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+    redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+    highlighter: '<path d="M9 11 15 5l4 4-6 6z"/><path d="m9 11-4 4v3h3l5-3"/>',
+    clear: '<path d="M4 20 10 4h2l3 8"/><path d="M6.5 14h6"/><path d="m15 15 6 6M21 15l-6 6"/>',
+    bullets: '<circle cx="5" cy="6" r="1.4" fill="currentColor"/><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="5" cy="18" r="1.4" fill="currentColor"/><path d="M10 6h11M10 12h11M10 18h11"/>',
+    numbers: '<path d="M4 4h2v5M4 9h3"/><path d="M4 15a1.5 1.5 0 0 1 3 0c0 1.2-3 2.6-3 4h3"/><path d="M11 6h10M11 12h10M11 18h10"/>',
+    outdent: '<path d="M21 5H3M21 19H3M21 12h-9"/><path d="m7 9-3 3 3 3"/>',
+    indent: '<path d="M21 5H3M21 19H3M21 12h-9"/><path d="m4 9 3 3-3 3"/>',
+    alignLeft: '<path d="M3 5h18M3 10h12M3 15h18M3 20h12"/>',
+    alignCenter: '<path d="M3 5h18M6 10h12M3 15h18M6 20h12"/>',
+    alignRight: '<path d="M3 5h18M9 10h12M3 15h18M9 20h12"/>',
+    alignJustify: '<path d="M3 5h18M3 10h18M3 15h18M3 20h18"/>',
+    picture: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+    brush: '<path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-3 0-5 2-5 5 0 1.5-1 3-2 3h6c2.5 0 4-2 4-4"/>',
+    smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/>',
+    table: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/>',
+    line: '<path d="M3 12h18"/><path d="M3 7h7M3 17h11" opacity=".35"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    eraser: '<path d="m7 21-4-4 10-10 7 7-7 7z"/><path d="M14 21h7"/><path d="m9 11 6 6"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    margins: '<rect x="4" y="3" width="16" height="18" rx="1"/><rect x="8" y="7" width="8" height="10" stroke-dasharray="2 2"/>',
+    portrait: '<rect x="6" y="3" width="12" height="18" rx="1"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    landscape: '<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 10h10M7 14h7"/>',
+    spell: '<path d="M3 15 6.5 5 10 15M4.2 11.5h4.6"/><path d="m13 15 3 3 6-7"/>',
+    count: '<text x="12" y="16" text-anchor="middle" font-size="10" font-family="Segoe UI,Arial" font-weight="700" fill="currentColor" stroke="none">123</text><path d="M3 20h18"/>',
+    speaker: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
+    zoomIn: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6M10 7v6"/>',
+    zoomOut: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6"/>',
+    hundred: '<text x="12" y="16" text-anchor="middle" font-size="10" font-family="Segoe UI,Arial" font-weight="700" fill="currentColor" stroke="none">100</text>',
+    fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    ruler: '<rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>',
+    send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+    back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+    download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+    print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="1"/><rect x="7" y="14" width="10" height="7"/>',
+    restart: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    check: '<path d="m5 12 5 5 9-10"/>',
+    paste: '<rect x="5" y="4" width="14" height="17" rx="1.5" fill="#f3e3c3"/><rect x="9" y="2.5" width="6" height="3.5" rx="1" fill="#fff"/><rect x="10" y="10" width="10" height="11" rx="1" fill="#fff" stroke="#555"/>',
+    cut: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 16 17 3M16 16 7 3"/>',
+    copy: '<rect x="8" y="8" width="12" height="13" rx="1"/><path d="M16 8V4a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h3"/>',
+    painter: '<rect x="4" y="3" width="13" height="6" rx="1" fill="#f8d77a"/><path d="M17 6h3v5h-8v3"/><rect x="10.5" y="14" width="3" height="7" rx="1"/>',
+    multilevel: '<path d="M4 6h2M9 6h11M6 12h2M11 12h9M8 18h2M13 18h7"/>',
+    sort: '<path d="M4 4h4l-4 6h4" stroke-width="1.5"/><path d="M4 20l2-6 2 6M4.6 18h2.8" stroke-width="1.5"/><path d="M17 4v16M13 16l4 4 4-4"/>',
+    spacing: '<path d="M10 6h11M10 12h11M10 18h11"/><path d="M5 3v18M2.5 5.5 5 3l2.5 2.5M2.5 18.5 5 21l2.5-2.5"/>',
+    bucket: '<path d="m5 11 7-7 7 7-7 7z" fill="#fff"/><path d="M19 15c0 1.5 1 2 1 3a1 1 0 0 1-2 0c0-1 1-1.5 1-3z"/><path d="M3 21h18" stroke="#ffd600" stroke-width="3"/>',
+    borders: '<rect x="4" y="4" width="16" height="16" stroke-dasharray="2 2.5"/><path d="M4 20h16" stroke-width="2.5"/>',
+    search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    ribbonOpts: '<rect x="3" y="5" width="18" height="14"/><path d="m9 12 3-3 3 3"/>',
+    maximize: '<rect x="5" y="5" width="14" height="14"/>',
+    book: '<path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+    accessibility: '<circle cx="12" cy="4" r="2"/><path d="M4 8h16M12 8v6l-4 7M12 14l4 7"/>',
+    boxBorder: '<rect x="5" y="3" width="14" height="18" rx="1"/><rect x="7.5" y="5.5" width="9" height="13" stroke-width="2.5"/>',
+    doubleBorder: '<rect x="5" y="3" width="14" height="18" rx="1"/><rect x="7" y="5" width="10" height="14"/><rect x="9" y="7" width="6" height="10"/>',
+    funBorder: '<rect x="5" y="3" width="14" height="18" rx="1"/><rect x="7.5" y="5.5" width="9" height="13" stroke="#ff8c00" stroke-width="2.5" stroke-dasharray="2 2"/>'
+  };
+  function renderIcons(root = document) {
+    $$('i[data-icon]', root).forEach((i) => {
+      const svg = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[i.dataset.icon] || ''}</svg>`;
+      i.insertAdjacentHTML('afterend', svg);
+      i.remove();
+    });
+  }
+
+  const TEXT_COLORS = ['#000000', '#404040', '#7f7f7f', '#c00000', '#ff0000', '#ff6600',
+    '#ffc000', '#00b050', '#008000', '#00b0f0', '#0070c0', '#002060',
+    '#7030a0', '#ff3399', '#996633', '#2f5496', '#c55a11', '#ffffff'];
+  const HIGHLIGHTS = ['#ffff00', '#00ff00', '#00ffff', '#ff00ff', '#ffc000', '#ff9999', '#99ccff', '#d9d9d9', '#b4f0b4', '#ffe0b3', '#e0c3fc', '#fff2a8'];
+  const PEN_COLORS = ['#1f1f1f', '#e81123', '#ff8c00', '#ffd600', '#16a34a', '#0078d4', '#7a2fd0', '#ff4fa3', '#8b5a2b', '#ffffff'];
+  const PAGE_COLORS = ['#ffffff', '#fffbea', '#eef6ff', '#f0fff0', '#fff0f5'];
+  const EMOJI = ['⭐', '❤️', '😀', '🌞', '🌈', '⚡', '🐶', '🐱', '🦁', '🐘', '🐟', '🐦',
+    '🦋', '🐢', '🌳', '🌸', '🍎', '🥕', '⚽', '🚗', '✈️', '🏠', '📚', '💻'];
+
+  /* ---------------------------------------------------------------------
+     2. WELCOME SCREEN
+     --------------------------------------------------------------------- */
+  function initWelcome() {
+    el.welcomeSchool.textContent = CFG.SCHOOL_NAME || 'Class Activity';
+    el.welcomeActivity.textContent = ACT.title || 'Activity';
+    document.title = (ACT.title || 'Activity') + ' – Word';
+
+    const grades = Array.isArray(CFG.GRADES) ? CFG.GRADES : [];
+    if (CFG.ASK_GRADE && grades.length) {
+      el.gradeField.hidden = false;
+      el.gradeGrid.innerHTML = grades.map((g) => `<button type="button" class="grade-btn" role="radio" aria-checked="false" data-grade="${esc(g)}">${esc(g)}</button>`).join('');
+      $$('.grade-btn', el.gradeGrid).forEach((b) => b.addEventListener('click', () => {
+        $$('.grade-btn', el.gradeGrid).forEach((x) => { const on = x === b; x.classList.toggle('selected', on); x.setAttribute('aria-checked', String(on)); });
+        el.gradeError.hidden = true; el.gradeGrid.classList.remove('invalid');
+      }));
+    }
+
+    el.studentName.addEventListener('input', () => { el.studentName.classList.remove('invalid'); el.nameError.hidden = true; });
+    el.nameForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = el.studentName.value.replace(/\s+/g, ' ').trim();
+      let problem = '';
+      if (!name) problem = 'Please type your full name to start.';
+      else if (!/\p{L}/u.test(name) || name.length < 2) problem = 'Please type your real name using letters.';
+      else if (CFG.REQUIRE_FIRST_AND_LAST_NAME && name.split(' ').length < 2) problem = 'Please type your first name and your last name.';
+      if (problem) {
+        el.nameError.textContent = problem; el.nameError.hidden = false;
+        el.studentName.classList.add('invalid'); el.studentName.focus();
+        return;
+      }
+      state.name = name;
+      const picked = $('.grade-btn.selected', el.gradeGrid);
+      if (!el.gradeField.hidden && !picked) {
+        el.gradeError.hidden = false; el.gradeGrid.classList.add('invalid');
+        el.gradeGrid.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+      }
+      state.klass = picked ? picked.dataset.grade : '';
+
+      // Saved work from last time opens automatically – no question asked
+      const draft = store.get(draftKey());
+      const hasDraft = !!(draft && draft.html != null);
+      startWorkspace(hasDraft ? draft : null);
+      if (hasDraft) toast(`Welcome back, ${name.split(' ')[0]}! Your saved work is open.`);
+    });
+    setTimeout(() => el.studentName.focus(), 50);
+  }
+
+  /* ---------------------------------------------------------------------
+     3. WORKSPACE START
+     --------------------------------------------------------------------- */
+  function startWorkspace(draft) {
+    el.welcome.hidden = true;
+    el.app.hidden = false;
+
+    el.docTitle.textContent = `${CFG.DOCUMENT_NAME || 'Document1'} - Word`;
+    el.chipName.textContent = state.name;
+    el.chipName.parentElement.title = state.name + (state.klass ? ` (${state.klass})` : '');
+    document.execCommand('defaultParagraphSeparator', false, 'p');
+
+    buildInstructions(draft && draft.tasks);
+    buildSwatches();
+    setFontColor(state.fontColor); setHighlight(state.highlight);
+
+    if (draft) {
+      el.work.innerHTML = draft.html;
+      state.version = draft.version || 1;
+      state.lastSavedAt = draft.savedAt || null;
+      if (draft.layout) applyLayout(draft.layout);
+    } else {
+      el.work.innerHTML = ACT.starterHTML || '<p><br></p>';
+    }
+    initCanvases();
+    refreshEmpty();
+    updateCounts();
+    updateSavedLabel();
+    zoomFitIfNeeded();
+    drawRuler();
+
+    // Guard against leaving by accident
+    window.addEventListener('beforeunload', (e) => {
+      saveDraft();   // work is kept on this computer; no warning needed
+    });
+    try {
+      history.pushState({ activity: true }, '');
+      window.addEventListener('popstate', () => {
+        history.pushState({ activity: true }, '');
+        toast('You are still in your activity. Use the buttons on the page.');
+      });
+    } catch (e) { /* ignore */ }
+    window.addEventListener('resize', debounce(() => { zoomFitIfNeeded(); drawRuler(); positionImgToolbar(); }, 150));
+
+    setTimeout(() => placeCaretAtEnd(el.work), 60);
+  }
+
+  function buildInstructions(savedTasks) {
+    if (!el.instructions) return;   // instructions box removed from the page
+    const tasks = Array.isArray(ACT.tasks) ? ACT.tasks : [];
+    el.instructions.innerHTML = `
+      <h2>${esc(ACT.title || 'Activity')}</h2>
+      ${ACT.subject ? `<p class="subject">${esc(ACT.subject)}</p>` : ''}
+      ${ACT.intro ? `<p class="intro">${esc(ACT.intro)}</p>` : ''}
+      <ol class="task-list">${tasks.map((t, i) => `
+        <li class="task${savedTasks && savedTasks[i] ? ' done' : ''}" data-i="${i}">
+          <button type="button" class="task-check" role="checkbox" aria-checked="${!!(savedTasks && savedTasks[i])}" aria-label="Step ${i + 1} done">${savedTasks && savedTasks[i] ? '✓' : ''}</button>
+          <span class="task-num">${i + 1}.</span><span class="task-text">${t}</span>
+        </li>`).join('')}</ol>`;
+    $$('.task-check', el.instructions).forEach((b) => b.addEventListener('click', () => {
+      const li = b.closest('.task');
+      const done = !li.classList.contains('done');
+      li.classList.toggle('done', done);
+      b.textContent = done ? '✓' : '';
+      b.setAttribute('aria-checked', String(done));
+      changed();
+    }));
+  }
+  const taskStates = () => !el.instructions ? [] : $$('.task', el.instructions).map((li) => li.classList.contains('done'));
+
+  /* ---------------------------------------------------------------------
+     4. EDITOR & RIBBON
+     --------------------------------------------------------------------- */
+  function inWork(node) { return node && (node === el.work || el.work.contains(node)); }
+
+  function saveSelection() {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount && inWork(sel.anchorNode)) state.savedRange = sel.getRangeAt(0).cloneRange();
+  }
+  function restoreSelection() {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount && inWork(sel.anchorNode)) return;
+    el.work.focus({ preventScroll: true });
+    if (state.savedRange && inWork(state.savedRange.startContainer)) {
+      sel.removeAllRanges(); sel.addRange(state.savedRange);
+    } else {
+      placeCaretAtEnd(el.work);
+    }
+  }
+  function placeCaretAtEnd(node) {
+    node.focus({ preventScroll: true });
+    const r = document.createRange(); r.selectNodeContents(node); r.collapse(false);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    saveSelection();
+  }
+
+  function exec(cmd, value = null) {
+    restoreSelection();
+    document.execCommand('styleWithCSS', false, true);
+    document.execCommand(cmd, false, value);
+    changed(); updateToolbar();
+  }
+  function insertHTML(html) {
+    restoreSelection();
+    // Insert after the selected text instead of replacing it (safer for young students)
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount && !sel.isCollapsed) sel.collapseToEnd();
+    document.execCommand('insertHTML', false, html);
+    changed();
+  }
+
+  function setFontSize(pt) {
+    restoreSelection();
+    const sel = window.getSelection();
+    if (sel.isCollapsed) {
+      document.execCommand('insertHTML', false, `<span style="font-size:${pt}pt">​</span>`);
+    } else {
+      document.execCommand('styleWithCSS', false, false);
+      document.execCommand('fontSize', false, '7');
+      $$('font[size="7"]', el.work).forEach((f) => {
+        const s = document.createElement('span'); s.style.fontSize = pt + 'pt';
+        while (f.firstChild) s.appendChild(f.firstChild);
+        f.replaceWith(s);
+        $$('span', s).forEach((inner) => { inner.style.fontSize = ''; });
+      });
+      document.execCommand('styleWithCSS', false, true);
+    }
+    changed(); updateToolbar();
+  }
+
+  function updateToolbar() {
+    ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList',
+      'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyFull'].forEach((cmd) => {
+      let on = false; try { on = document.queryCommandState(cmd); } catch (e) { /* ignore */ }
+      $$(`[data-cmd="${cmd}"]`).forEach((b) => b.classList.toggle('active', on));
+    });
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !inWork(sel.anchorNode)) return;
+    let node = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode;
+    if (!node || !node.nodeType) return;
+    const cs = getComputedStyle(node);
+    const font = (cs.fontFamily.split(',')[0] || '').replace(/["']/g, '').trim();
+    const match = Array.from(el.fontName.options).find((o) => o.value.toLowerCase() === font.toLowerCase());
+    el.fontName.value = match ? match.value : 'Calibri';
+    const pt = Math.round(parseFloat(cs.fontSize) * 0.75);
+    if (!Array.from(el.fontSize.options).some((o) => o.value === String(pt))) {
+      const o = document.createElement('option'); o.textContent = String(pt); o.dataset.temp = '1';
+      $$('option[data-temp]', el.fontSize).forEach((x) => x.remove());
+      el.fontSize.appendChild(o);
+    }
+    el.fontSize.value = String(pt);
+    const blk = blockOf(node);
+    let kind = 'normal';
+    if (blk) {
+      const t = blk.tagName.toLowerCase();
+      if (t === 'h1' || t === 'h2') kind = t;
+      else if (blk.classList.contains('nospace')) kind = 'nospace';
+      else if (blk.classList.contains('title')) kind = 'title';
+      else if (blk.classList.contains('subtitle')) kind = 'subtitle';
+    }
+    $$('.style-card').forEach((c) => c.classList.toggle('active', c.dataset.style === kind));
+  }
+
+  function setFontColor(c) { state.fontColor = c; el.fontColorBar.style.background = c; }
+  function setHighlight(c) { state.highlight = c; el.highlightBar.style.background = c === 'transparent' ? '#fff' : c; }
+
+  function initRibbon() {
+    // Tabs
+    $$('.tab[data-tab]').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+    // Keep the text selection when clicking ribbon buttons
+    $$('.ribbon button, .titlebar button, .img-toolbar button').forEach((b) =>
+      b.addEventListener('mousedown', (e) => e.preventDefault()));
+
+    $$('[data-cmd]').forEach((b) => b.addEventListener('click', () => exec(b.dataset.cmd)));
+    $$('[data-style]').forEach((b) => b.addEventListener('click', () => applyStyle(b.dataset.style)));
+    $$('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+    $$('[data-pborder]').forEach((b) => b.addEventListener('click', () => applyLayout({ pageBorder: b.dataset.pborder }, true)));
+    $$('[data-help]').forEach((b) => b.addEventListener('click', () => showHelp(b.dataset.help)));
+    $$('.ribbon-panel button, .find-panel button').forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
+    initTellMe();
+    el.findInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); findNext(); } });
+    el.replaceInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); replaceOne(); } });
+    document.addEventListener('mouseup', () => { if (state.painter) setTimeout(applyPainter, 0); });
+
+    el.fontName.addEventListener('change', () => exec('fontName', el.fontName.value));
+    el.fontSize.addEventListener('change', () => setFontSize(el.fontSize.value));
+
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-action]');
+      if (b && ACTIONS[b.dataset.action]) ACTIONS[b.dataset.action](b, e);
+    });
+
+    // Editor events
+    el.work.addEventListener('input', () => { changed(); refreshEmpty(); });
+    el.work.addEventListener('keydown', onEditorKey);
+    el.work.addEventListener('paste', onPaste);
+    el.work.addEventListener('drop', onDrop);
+    el.work.addEventListener('click', (e) => {
+      if (e.target.matches('img.doc-img')) selectImage(e.target); else selectImage(null);
+      const del = e.target.closest('.drawing-del');
+      if (del) { del.closest('.drawing').remove(); changed(); refreshEmpty(); }
+    });
+    document.addEventListener('selectionchange', () => { saveSelection(); if (!el.app.hidden) updateToolbar(); });
+
+    // Stop files/links dropped outside the work area from opening in the browser
+    window.addEventListener('dragover', (e) => { if (!inWork(e.target)) e.preventDefault(); });
+    window.addEventListener('drop', (e) => { if (!inWork(e.target)) e.preventDefault(); });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (!el.app.hidden) { saveDraft(); toast('Your work is saved on this computer ✓'); } }
+      if (e.key === 'Escape') { closePopover(); selectImage(null); if (!el.backstage.hidden) el.backstage.hidden = true; }
+    });
+
+    el.canvas.addEventListener('scroll', () => { closePopover(); positionImgToolbar(); });
+    el.zoomSlider.addEventListener('input', () => setZoom(el.zoomSlider.value / 100));
+    el.lineSpacing.addEventListener('change', () => applyLayout({ lineSpacing: el.lineSpacing.value }, true));
+    el.pictureInput.addEventListener('change', () => {
+      Array.from(el.pictureInput.files || []).forEach(insertPictureFile);
+      el.pictureInput.value = '';
+    });
+    $$('[data-img]').forEach((b) => b.addEventListener('click', () => imageAction(b.dataset.img)));
+    $$('.pen-size').forEach((b) => b.addEventListener('click', () => {
+      state.pen.size = +b.dataset.size; setEraser(false);
+      $$('.pen-size').forEach((x) => x.classList.toggle('active', x === b));
+    }));
+    $$('.margin-btn').forEach((b) => b.addEventListener('click', () => applyLayout({ margin: +b.dataset.margin }, true)));
+    $$('.orient-btn').forEach((b) => b.addEventListener('click', () => applyLayout({ orientation: b.dataset.orient }, true)));
+  }
+
+  function switchTab(name) {
+    el.ribbon.classList.remove('collapsed');
+    $$('.tab[data-tab]').forEach((t) => { const on = t.dataset.tab === name; t.classList.toggle('active', on); t.setAttribute('aria-selected', String(on)); });
+    $$('.ribbon-panel').forEach((p) => p.classList.toggle('active', p.dataset.panel === name));
+    closePopover();
+  }
+
+  function onEditorKey(e) {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const sel = window.getSelection();
+      const li = sel.anchorNode && (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode).closest('li');
+      if (li && inWork(li)) exec(e.shiftKey ? 'outdent' : 'indent');
+      else if (!e.shiftKey) document.execCommand('insertText', false, '    ');
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedImg) {
+      e.preventDefault(); imageAction('delete');
+    }
+  }
+
+  function onPaste(e) {
+    const cd = e.clipboardData; if (!cd) return;
+    e.preventDefault();
+    const files = Array.from(cd.files || []).filter((f) => f.type.startsWith('image/'));
+    if (files.length) { files.forEach(insertPictureFile); return; }
+    const text = cd.getData('text/plain');
+    if (text) document.execCommand('insertText', false, text);   // plain text only – keeps the page clean
+  }
+
+  function onDrop(e) {
+    const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter((f) => f.type.startsWith('image/'));
+    if (!files.length) return;
+    e.preventDefault();
+    if (document.caretRangeFromPoint) {
+      const r = document.caretRangeFromPoint(e.clientX, e.clientY);
+      if (r && inWork(r.startContainer)) { const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); saveSelection(); }
+    }
+    files.forEach(insertPictureFile);
+  }
+
+  function isWorkEmpty() {
+    if (el.work.querySelector('img, canvas, table, hr')) return false;
+    return el.work.textContent.replace(/[\s​ ]/g, '') === '';
+  }
+  function refreshEmpty() { el.work.classList.toggle('is-empty', isWorkEmpty() && !el.work.querySelector('li, h1, h2, h3')); }
+
+  function wordCount() {
+    const t = el.work.innerText.replace(/​/g, '').trim();
+    return t ? t.split(/\s+/).length : 0;
+  }
+
+  const autosave = debounce(() => saveDraft(), 1200);
+  function changed() {
+    state.version++;
+    updateCounts();
+    autosave();
+  }
+  function updateCounts() {
+    const words = wordCount();
+    el.sbWords.textContent = `${words} word${words === 1 ? '' : 's'}`;
+    const h = el.page.offsetHeight || PAGE_HEIGHT[state.orientation];
+    const pages = Math.max(1, Math.ceil((h - 4) / PAGE_HEIGHT[state.orientation]));
+    el.sbPages.textContent = `Page 1 of ${pages}`;
+  }
+
+  /* ---------------------------------------------------------------------
+     5. INSERT – pictures, tables, icons, lines, dates
+     --------------------------------------------------------------------- */
+  const ACTIONS = {
+    undo: () => exec('undo'),
+    redo: () => exec('redo'),
+    clearFormat: () => { exec('removeFormat'); exec('formatBlock', '<p>'); },
+    fontColor: (b) => openColorPopover(b, 'Font colour', TEXT_COLORS, (c) => { setFontColor(c); exec('foreColor', c); }),
+    highlight: (b) => openColorPopover(b, 'Highlight colour', HIGHLIGHTS, (c) => {
+      setHighlight(c); restoreSelection();
+      document.execCommand('styleWithCSS', false, true);
+      if (!document.execCommand('hiliteColor', false, c)) document.execCommand('backColor', false, c);
+      changed();
+    }, 'No highlight'),
+    picture: () => el.pictureInput.click(),
+    drawing: () => insertDrawing(),
+    icons: (b) => openEmojiPopover(b),
+    table: (b) => openTablePopover(b),
+    hr: () => insertHTML('<hr><p><br></p>'),
+    date: () => insertHTML(esc(dateStr(Date.now())) + '&nbsp;'),
+    eraser: () => setEraser(!state.pen.eraser),
+    clearDrawing: () => clearDrawing(),
+    spelling: () => {
+      const on = el.work.getAttribute('spellcheck') !== 'true';
+      el.work.setAttribute('spellcheck', String(on));
+      el.spellBtn.classList.toggle('active', on);
+      toast(on ? 'Spelling mistakes will be underlined in red.' : 'Spelling check is off.');
+    },
+    wordCount: () => {
+      const text = el.work.innerText.replace(/​/g, '');
+      showModal({
+        icon: '🔢', title: 'Word Count',
+        html: `<table style="margin:0 auto;font-size:19px;text-align:left;border-spacing:18px 6px">
+          <tr><td>Words</td><td><b>${wordCount()}</b></td></tr>
+          <tr><td>Characters (no spaces)</td><td><b>${text.replace(/\s/g, '').length}</b></td></tr>
+          <tr><td>Paragraphs</td><td><b>${text.split(/\n+/).filter((p) => p.trim()).length}</b></td></tr></table>`,
+        buttons: [{ label: 'Close', kind: 'primary', value: true }]
+      });
+    },
+    readAloud: () => readAloud(),
+    zoomIn: () => setZoom(state.zoom + 0.1),
+    zoomOut: () => setZoom(state.zoom - 0.1),
+    zoom100: () => setZoom(1),
+    zoomFit: () => setZoom(fitZoom()),
+    ruler: () => {
+      el.rulerRow.hidden = !el.rulerRow.hidden;
+      el.vruler.hidden = el.rulerRow.hidden;
+      el.rulerBtn.classList.toggle('active', !el.rulerRow.hidden);
+    },
+    openFile: () => openBackstage(),
+    closeFile: () => { el.backstage.hidden = true; },
+    saveDraft: () => { saveDraft(); toast('Your work is saved on this computer ✓'); },
+    downloadPicture: () => downloadPicture(),
+    print: () => { el.backstage.hidden = true; setTimeout(() => window.print(), 100); },
+    startOver: () => startOver(),
+    paste: () => doPaste(),
+    cut: () => clipCmd('cut', 'Ctrl + X'),
+    copy: () => clipCmd('copy', 'Ctrl + C'),
+    formatPainter: () => startPainter(),
+    growFont: () => stepFont(1),
+    shrinkFont: () => stepFont(-1),
+    changeCase: (b) => openMenu(b, [['Sentence case.', 'sentence'], ['lowercase', 'lower'], ['UPPERCASE', 'upper'], ['Capitalize Each Word', 'capitalize'], ['tOGGLE cASE', 'toggle']], transformCase),
+    textEffects: (b) => openMenu(b, [['Shadow', 'shadow'], ['Outline', 'outline'], ['Glow', 'glow'], ['No effect', 'none']], textEffect),
+    multilevel: () => { exec('insertOrderedList'); const li = currentEl() && currentEl().closest('ol'); if (li && inWork(li)) li.classList.add('multi'); },
+    sort: () => sortBlocks(),
+    showMarks: () => { const on = el.work.classList.toggle('show-marks'); el.marksBtn.classList.toggle('active', on); },
+    lineSpacingMenu: (b) => openMenu(b, [['1.0', '1'], ['1.15', '1.15'], ['1.5', '1.5'], ['2.0', '2'], ['2.5', '2.5'], ['3.0', '3']], (v) => { getSelectedBlocks().forEach((x) => { x.style.lineHeight = v; }); changed(); }),
+    shading: (b) => openColorPopover(b, 'Shading', HIGHLIGHTS, (c) => { getSelectedBlocks().forEach((x) => { x.style.backgroundColor = c === 'transparent' ? '' : c; }); changed(); }, 'No Color'),
+    borders: (b) => openMenu(b, [['Bottom Border', 'bottom'], ['Top Border', 'top'], ['Outside Borders', 'box'], ['No Border', 'none']], paraBorder),
+    moreStyles: (b) => openMenu(b, [['Normal', 'normal'], ['No Spacing', 'nospace'], ['Heading 1', 'h1'], ['Heading 2', 'h2'], ['Title', 'title'], ['Subtitle', 'subtitle']], applyStyle),
+    editing: (b) => openMenu(b, [['🔍  Find', 'find'], ['ab→ac  Replace', 'replace'], ['▭  Select All', 'all']], (v) => {
+      if (v === 'all') { el.work.focus(); const r = document.createRange(); r.selectNodeContents(el.work); const s2 = getSelection(); s2.removeAllRanges(); s2.addRange(r); return; }
+      el.findPanel.hidden = false; el.findMsg.textContent = '';
+      const sel = getSelection(); if (sel && !sel.isCollapsed && inWork(sel.anchorNode)) el.findInput.value = sel.toString().slice(0, 60);
+      (v === 'replace' && el.findInput.value ? el.replaceInput : el.findInput).focus();
+    }),
+    closeFind: () => { el.findPanel.hidden = true; },
+    findNext: () => findNext(),
+    replaceOne: () => replaceOne(),
+    replaceAll: () => replaceAll(),
+    fullscreen: () => {
+      try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+      catch (e) { toast('Full screen is not available here.'); }
+    },
+    ribbonToggle: () => el.ribbon.classList.toggle('collapsed')
+  };
+
+  function insertPictureFile(file) {
+    if (!file || !file.type.startsWith('image/')) { toast('Please choose a picture file.'); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        // Shrink big photos so the page stays fast
+        const max = 1200;
+        let src = reader.result;
+        if (img.naturalWidth > max || file.size > 600 * 1024) {
+          const ratio = Math.min(1, max / img.naturalWidth);
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * ratio); c.height = Math.round(img.naturalHeight * ratio);
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          src = c.toDataURL('image/jpeg', 0.85);
+        }
+        const w = Math.min(320, img.naturalWidth);
+        insertHTML(`<img class="doc-img" src="${src}" alt="Picture" style="width:${w}px">&nbsp;`);
+        refreshEmpty();
+      };
+      img.onerror = () => toast('Sorry, that picture could not be opened.');
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function selectImage(img) {
+    if (state.selectedImg) state.selectedImg.classList.remove('selected');
+    state.selectedImg = img;
+    if (img) { img.classList.add('selected'); el.imgToolbar.hidden = false; positionImgToolbar(); }
+    else el.imgToolbar.hidden = true;
+  }
+  function positionImgToolbar() {
+    const img = state.selectedImg;
+    if (!img || el.imgToolbar.hidden) return;
+    if (!document.body.contains(img)) { selectImage(null); return; }
+    const r = img.getBoundingClientRect();
+    const tb = el.imgToolbar.getBoundingClientRect();
+    let top = r.top - tb.height - 10; if (top < 60) top = r.bottom + 10;
+    let left = r.left + r.width / 2 - tb.width / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - tb.width - 8));
+    el.imgToolbar.style.top = top + 'px'; el.imgToolbar.style.left = left + 'px';
+  }
+  function imageAction(a) {
+    const img = state.selectedImg; if (!img) return;
+    const w = img.getBoundingClientRect().width / state.zoom;
+    if (a === 'smaller') img.style.width = Math.max(60, Math.round(w * 0.8)) + 'px';
+    if (a === 'bigger') img.style.width = Math.min(el.work.clientWidth, Math.round(w * 1.25)) + 'px';
+    if (a === 'left' || a === 'center' || a === 'right') {
+      img.style.display = 'block';
+      img.style.marginLeft = a === 'left' ? '0' : 'auto';
+      img.style.marginRight = a === 'right' ? '0' : 'auto';
+    }
+    if (a === 'delete') { img.remove(); selectImage(null); refreshEmpty(); }
+    changed(); positionImgToolbar();
+  }
+
+  function openTablePopover(btn) {
+    const box = document.createElement('div');
+    box.innerHTML = '<p class="pop-title">Choose the size of your table</p><div class="table-grid"></div><div class="table-size">Insert table</div>';
+    const grid = $('.table-grid', box), label = $('.table-size', box);
+    for (let r = 1; r <= 6; r++) for (let c = 1; c <= 8; c++) {
+      const s = document.createElement('span'); s.dataset.r = r; s.dataset.c = c; grid.appendChild(s);
+    }
+    grid.addEventListener('mouseover', (e) => {
+      const t = e.target; if (!t.dataset.r) return;
+      $$('span', grid).forEach((s) => s.classList.toggle('on', +s.dataset.r <= +t.dataset.r && +s.dataset.c <= +t.dataset.c));
+      label.textContent = `${t.dataset.c} × ${t.dataset.r} table`;
+    });
+    grid.addEventListener('click', (e) => {
+      const t = e.target; if (!t.dataset.r) return;
+      const rows = +t.dataset.r, cols = +t.dataset.c;
+      const row = '<tr>' + '<td><br></td>'.repeat(cols) + '</tr>';
+      closePopover();
+      insertHTML(`<table><tbody>${row.repeat(rows)}</tbody></table><p><br></p>`);
+      refreshEmpty();
+    });
+    openPopover(btn, box);
+  }
+
+  function openEmojiPopover(btn) {
+    const box = document.createElement('div');
+    box.innerHTML = `<p class="pop-title">Click an icon to add it</p><div class="pop-grid emoji">${EMOJI.map((e) => `<button type="button">${e}</button>`).join('')}</div>`;
+    $$('button', box).forEach((b) => {
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => { closePopover(); insertHTML(`<span style="font-size:28pt">${b.textContent}</span>&nbsp;`); refreshEmpty(); });
+    });
+    openPopover(btn, box);
+  }
+
+  function openColorPopover(btn, title, colors, onPick, noneLabel) {
+    const box = document.createElement('div');
+    box.innerHTML = `<p class="pop-title">${esc(title)}</p><div class="pop-grid colors">${colors.map((c) => `<button type="button" class="swatch square" style="background:${c}" data-c="${c}" title="${c}"></button>`).join('')}</div>${noneLabel ? `<button type="button" class="pop-none">${esc(noneLabel)}</button>` : ''}`;
+    $$('button', box).forEach((b) => {
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => { closePopover(); onPick(b.dataset.c || 'transparent'); });
+    });
+    openPopover(btn, box);
+  }
+
+  function openPopover(anchor, content) {
+    closePopover();
+    el.popover.innerHTML = ''; el.popover.appendChild(content); el.popover.hidden = false;
+    const r = anchor.getBoundingClientRect(), p = el.popover.getBoundingClientRect();
+    el.popover.style.top = Math.min(r.bottom + 6, window.innerHeight - p.height - 8) + 'px';
+    el.popover.style.left = Math.max(8, Math.min(r.left, window.innerWidth - p.width - 8)) + 'px';
+    setTimeout(() => document.addEventListener('mousedown', outsidePopover), 0);
+  }
+  function outsidePopover(e) { if (!el.popover.contains(e.target)) closePopover(); }
+  function closePopover() { el.popover.hidden = true; document.removeEventListener('mousedown', outsidePopover); }
+
+  /* ---------------------------------------------------------------------
+     6. DRAWING BOXES
+     --------------------------------------------------------------------- */
+  function insertDrawing() {
+    insertHTML('<div class="drawing" contenteditable="false"><canvas width="1240" height="560"></canvas><button type="button" class="drawing-del no-capture" title="Delete this drawing">×</button></div><p><br></p>');
+    initCanvases();
+    const all = $$('.drawing canvas', el.work);
+    state.activeCanvas = all[all.length - 1] || null;
+    switchTab('draw');
+    refreshEmpty();
+    toast('Draw inside the box with your mouse or finger. Pick colours in the Draw tab.');
+  }
+
+  function initCanvases() {
+    $$('.drawing canvas', el.work).forEach((c) => {
+      if (c._ready) return;
+      c._ready = true;
+      const ctx = c.getContext('2d');
+      if (c.dataset.img) {
+        const im = new Image(); im.onload = () => ctx.drawImage(im, 0, 0, c.width, c.height); im.src = c.dataset.img;
+      }
+      c.closest('.drawing').classList.toggle('eraser', state.pen.eraser);
+      let drawing = false, last = null;
+      const pos = (e) => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * (c.width / r.width), y: (e.clientY - r.top) * (c.height / r.height), k: c.width / r.width }; };
+      c.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); drawing = true; state.activeCanvas = c; last = pos(e);
+        try { c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        dot(last);
+      });
+      c.addEventListener('pointermove', (e) => {
+        if (!drawing) return;
+        const p = pos(e);
+        ctx.globalCompositeOperation = state.pen.eraser ? 'destination-out' : 'source-over';
+        ctx.strokeStyle = state.pen.color; ctx.lineWidth = state.pen.size * (state.pen.eraser ? 3 : 1) * p.k;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        last = p;
+      });
+      const end = () => {
+        if (!drawing) return; drawing = false;
+        c.dataset.img = c.toDataURL('image/png');
+        changed(); refreshEmpty();
+      };
+      c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end); c.addEventListener('lostpointercapture', end);
+      function dot(p) {
+        ctx.globalCompositeOperation = state.pen.eraser ? 'destination-out' : 'source-over';
+        ctx.fillStyle = state.pen.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, (state.pen.size * (state.pen.eraser ? 3 : 1) * p.k) / 2, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+  }
+
+  function setEraser(on) {
+    state.pen.eraser = on;
+    el.eraserBtn.classList.toggle('active', on);
+    $$('.drawing', el.work).forEach((d) => d.classList.toggle('eraser', on));
+  }
+
+  async function clearDrawing() {
+    const all = $$('.drawing canvas', el.work);
+    const c = (state.activeCanvas && document.body.contains(state.activeCanvas)) ? state.activeCanvas : all[all.length - 1];
+    if (!c) { toast('There is no drawing yet. Click "Add drawing" first.'); return; }
+    const before = c.dataset.img || null;
+    c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    delete c.dataset.img;
+    changed(); refreshEmpty();
+    toast('Drawing cleared.', 'Undo', () => {
+      if (!before || !document.body.contains(c)) return;
+      const im = new Image();
+      im.onload = () => { c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.dataset.img = before; changed(); refreshEmpty(); };
+      im.src = before;
+    });
+  }
+
+  function buildSwatches() {
+    el.penColors.innerHTML = PEN_COLORS.map((c) => `<button type="button" class="swatch${c === state.pen.color ? ' active' : ''}" style="background:${c}" data-pen="${c}" title="${c}"></button>`).join('');
+    $$('[data-pen]', el.penColors).forEach((b) => b.addEventListener('click', () => {
+      state.pen.color = b.dataset.pen; setEraser(false);
+      $$('[data-pen]', el.penColors).forEach((x) => x.classList.toggle('active', x === b));
+    }));
+    el.pageColors.innerHTML = PAGE_COLORS.map((c) => `<button type="button" class="swatch square${c === state.pageColor ? ' active' : ''}" style="background:${c}" data-page="${c}" title="${c}"></button>`).join('');
+    $$('[data-page]', el.pageColors).forEach((b) => b.addEventListener('click', () => applyLayout({ pageColor: b.dataset.page }, true)));
+  }
+
+  /* ---------------------------------------------------------------------
+     7. LAYOUT / REVIEW / VIEW
+     --------------------------------------------------------------------- */
+  function applyLayout(opts, isChange) {
+    Object.assign(state, opts);
+    el.page.style.setProperty('--page-pad', state.margin + 'px');
+    el.page.classList.toggle('landscape', state.orientation === 'landscape');
+    el.page.style.background = state.pageColor;
+    el.page.classList.remove('border-box', 'border-double', 'border-fun');
+    if (state.pageBorder && state.pageBorder !== 'none') el.page.classList.add('border-' + state.pageBorder);
+    $$('[data-pborder]').forEach((b) => b.classList.toggle('active', b.dataset.pborder === (state.pageBorder || 'none')));
+    el.work.style.lineHeight = state.lineSpacing;
+    el.lineSpacing.value = state.lineSpacing;
+    $$('.margin-btn').forEach((b) => b.classList.toggle('active', +b.dataset.margin === state.margin));
+    $$('.orient-btn').forEach((b) => b.classList.toggle('active', b.dataset.orient === state.orientation));
+    $$('[data-page]').forEach((b) => b.classList.toggle('active', b.dataset.page === state.pageColor));
+    drawRuler();
+    if (isChange) changed();
+  }
+  const layoutState = () => ({ pageBorder: state.pageBorder || 'none', margin: state.margin, orientation: state.orientation, pageColor: state.pageColor, lineSpacing: state.lineSpacing });
+
+  function readAloud() {
+    if (!('speechSynthesis' in window)) { toast('Read Aloud is not available on this computer.'); return; }
+    if (speechSynthesis.speaking) { speechSynthesis.cancel(); el.readBtn.classList.remove('active'); return; }
+    const sel = window.getSelection();
+    const text = (sel && !sel.isCollapsed && inWork(sel.anchorNode)) ? sel.toString() : el.work.innerText;
+    if (!text.trim()) { toast('Type something first, then I can read it to you.'); return; }
+    const u = new SpeechSynthesisUtterance(text); u.rate = 0.9;
+    u.onend = u.onerror = () => el.readBtn.classList.remove('active');
+    el.readBtn.classList.add('active');
+    speechSynthesis.speak(u);
+  }
+
+  function pageWidth() { const w = el.page.getBoundingClientRect().width; return w ? w / state.zoom : 816; }
+  function fitZoom() { return Math.max(0.5, Math.min(2, (el.canvas.clientWidth - 40) / pageWidth())); }
+  function zoomFitIfNeeded() { if (el.canvas.clientWidth - 40 < pageWidth() * state.zoom) setZoom(fitZoom()); }
+  function setZoom(z) {
+    state.zoom = Math.round(Math.max(0.5, Math.min(2, z)) * 100) / 100;
+    el.zoomBox.style.zoom = state.zoom;
+    el.zoomSlider.value = Math.round(state.zoom * 100);
+    el.sbZoom.textContent = Math.round(state.zoom * 100) + '%';
+    drawRuler(); positionImgToolbar();
+  }
+  function drawRuler() {
+    const rect = el.page.getBoundingClientRect();
+    const w = rect.width || pageWidth() * state.zoom, h = rect.height || PAGE_HEIGHT[state.orientation] * state.zoom;
+    const m = state.margin * state.zoom, inch = 96 * state.zoom;
+    // Horizontal ruler (numbers count from the left margin, like Word)
+    let html = `<div class="margin-shade" style="left:0;width:${m}px"></div><div class="margin-shade" style="right:0;width:${m}px"></div>`;
+    for (let i = -Math.floor(m / (inch / 8)); m + i * inch / 8 <= w; i++) {
+      const x = m + i * inch / 8;
+      if (x < 0) continue;
+      if (i % 8 === 0 && i !== 0) html += `<span class="num" style="left:${x}px">${Math.abs(i / 8)}</span>`;
+      else if (i !== 0) html += `<span class="tick" style="left:${x}px;height:${i % 4 === 0 ? 6 : 2}px"></span>`;
+    }
+    html += `<span class="indent top" style="left:${m}px"></span><span class="indent bottom" style="left:${m}px"></span><span class="indent bottom" style="left:${w - m}px"></span>`;
+    el.ruler.style.width = w + 'px';
+    el.ruler.innerHTML = html;
+    // Vertical ruler
+    if (el.vruler) {
+      let v = `<div class="margin-shade" style="top:0;height:${m}px"></div>`;
+      for (let i = 1; m + i * inch / 8 < h; i++) {
+        const y = m + i * inch / 8;
+        if (i % 8 === 0) v += `<span class="num" style="top:${y}px">${i / 8}</span>`;
+        else v += `<span class="tick" style="top:${y}px;width:${i % 4 === 0 ? 6 : 2}px"></span>`;
+      }
+      el.vruler.style.top = el.zoomBox.offsetTop + 'px';
+      el.vruler.style.height = h + 'px';
+      el.vruler.innerHTML = v;
+    }
+  }
+
+  /* ---------------------------------------------------------------------
+     8. DRAFTS – saved on this computer so nothing is lost
+     --------------------------------------------------------------------- */
+  function draftKey() { return `wordActivity:${ACT.id || 'activity'}:${state.name.toLowerCase()}`; }
+  function serializeWork() {
+    const clone = el.work.cloneNode(true);
+    $$('img.selected', clone).forEach((i) => i.classList.remove('selected'));
+    return clone.innerHTML;
+  }
+  function saveDraft() {
+    if (!state.name) return false;
+    const data = { html: serializeWork(), tasks: taskStates(), layout: layoutState(), version: state.version, savedAt: Date.now() };
+    const ok = store.set(draftKey(), data);
+    if (ok) { state.lastSavedAt = data.savedAt; updateSavedLabel(); }
+    else el.sbSaved.textContent = '⚠ Could not save on this computer (too many big pictures?)';
+    return ok;
+  }
+  function updateSavedLabel() {
+    el.sbSaved.textContent = state.lastSavedAt ? `Saved on this computer ${timeStr(state.lastSavedAt)}` : '';
+  }
+
+  async function startOver() {
+    const backup = { html: serializeWork(), tasks: taskStates() };
+    el.backstage.hidden = true;
+    setTimeout(() => toast('Your page is empty now.', 'Undo', () => {
+      el.work.innerHTML = backup.html;
+      buildInstructions(backup.tasks);
+      initCanvases(); changed(); refreshEmpty();
+    }), 0);
+    el.work.innerHTML = ACT.starterHTML || '<p><br></p>';
+    buildInstructions(null);
+    store.del(draftKey());
+    changed(); refreshEmpty();
+    placeCaretAtEnd(el.work);
+  }
+
+  /* ---------------------------------------------------------------------
+     9. SCREENSHOT CAPTURE
+     Primary: built-in renderer (SVG foreignObject) – works offline in
+     Chrome, Edge and Firefox. Backup: html2canvas (Safari / iPad).
+     --------------------------------------------------------------------- */
+  function buildCaptureRoot(when) {
+    selectImage(null);
+    const root = document.createElement('div');
+    root.className = 'capture-root';
+    root.style.width = pageWidth() + 'px';
+    root.innerHTML = `<div class="capture-bar"><span class="w-logo">W</span><span>${esc(ACT.title || 'Activity')} — ${esc(state.name)}${state.klass ? ' (' + esc(state.klass) + ')' : ''}</span><span class="capture-time">${esc(new Date(when).toLocaleString())}</span></div>`;
+
+    const clone = el.page.cloneNode(true);
+    clone.removeAttribute('id');
+    $$('[id]', clone).forEach((n) => n.removeAttribute('id'));
+    $$('.no-capture', clone).forEach((n) => n.remove());
+    $$('[contenteditable]', clone).forEach((n) => n.removeAttribute('contenteditable'));
+    $$('.is-empty', clone).forEach((n) => n.classList.remove('is-empty'));
+    $$('.selected', clone).forEach((n) => n.classList.remove('selected'));
+    $$('.show-marks, .painter-on', clone).forEach((n) => n.classList.remove('show-marks', 'painter-on'));
+    $$('[spellcheck]', clone).forEach((n) => n.setAttribute('spellcheck', 'false'));
+    // Canvas pixels are not copied by cloneNode – swap each drawing for a picture of it
+    const originals = $$('canvas', el.page);
+    $$('canvas', clone).forEach((c, i) => {
+      const img = document.createElement('img');
+      img.className = 'canvas-snapshot';
+      img.src = originals[i] ? originals[i].toDataURL('image/png') : '';
+      c.replaceWith(img);
+    });
+    root.appendChild(clone);
+    return root;
+  }
+
+  function waitForImages(root) {
+    return Promise.all($$('img', root).map((img) => (img.complete && img.naturalWidth) ? Promise.resolve()
+      : new Promise((res) => { img.onload = img.onerror = res; })));
+  }
+
+  async function captureWork() {
+    const when = Date.now();
+    const root = buildCaptureRoot(when);
+    document.body.appendChild(root);
+    const scale = Math.max(1, Math.min(3, Number(CFG.CAPTURE_SCALE) || 2));
+    let canvas = null, firstError = null;
+    try {
+      await waitForImages(root);
+      if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) { /* ignore */ } }
+      try {
+        canvas = await renderWithForeignObject(root, scale);
+      } catch (e) {
+        firstError = e; console.warn('Built-in screenshot failed, trying html2canvas:', e);
+      }
+      if (!canvas && typeof window.html2canvas === 'function') {
+        canvas = await window.html2canvas(root, {
+          scale, backgroundColor: '#ffffff', useCORS: true, logging: false,
+          windowWidth: root.scrollWidth, windowHeight: root.scrollHeight, scrollX: 0, scrollY: 0
+        });
+      }
+      if (!canvas) throw firstError || new Error('Screenshot tool not available');
+    } finally {
+      root.remove();
+    }
+    let dataUrl = canvas.toDataURL('image/jpeg', Number(CFG.JPEG_QUALITY) || 0.9);
+    let mime = 'image/jpeg';
+    if (!dataUrl.startsWith('data:image/jpeg')) { dataUrl = canvas.toDataURL('image/png'); mime = 'image/png'; }
+    return { dataUrl, mime, width: canvas.width, height: canvas.height, when };
+  }
+
+  /* Built-in renderer: copies every computed style inline, wraps the page
+     in an SVG <foreignObject>, and draws that SVG onto a canvas. */
+  let defaultStyleFrame = null;
+  const defaultStyleCache = {};
+  function defaultStylesFor(tag) {
+    if (defaultStyleCache[tag]) return defaultStyleCache[tag];
+    if (!defaultStyleFrame) {
+      defaultStyleFrame = document.createElement('iframe');
+      defaultStyleFrame.setAttribute('aria-hidden', 'true');
+      defaultStyleFrame.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden;left:-9999px';
+      document.body.appendChild(defaultStyleFrame);
+    }
+    const doc = defaultStyleFrame.contentDocument;
+    if (!doc.body) { doc.open(); doc.write('<!DOCTYPE html><html><body></body></html>'); doc.close(); }
+    const probe = doc.createElement(tag); doc.body.appendChild(probe);
+    const cs = defaultStyleFrame.contentWindow.getComputedStyle(probe);
+    const out = {};
+    for (let i = 0; i < cs.length; i++) out[cs[i]] = cs.getPropertyValue(cs[i]);
+    probe.remove();
+    defaultStyleCache[tag] = out;
+    return out;
+  }
+  function cloneWithInlineStyles(node) {
+    if (node.nodeType === 3) return document.createTextNode(node.nodeValue);
+    if (node.nodeType !== 1) return null;
+    const tag = node.tagName.toLowerCase();
+    if (tag === 'script' || tag === 'iframe') return null;
+    const copy = node.cloneNode(false);
+    const cs = getComputedStyle(node);
+    const defs = defaultStylesFor(tag);
+    let css = '';
+    for (let i = 0; i < cs.length; i++) {
+      const p = cs[i], v = cs.getPropertyValue(p);
+      if (defs[p] !== v || p === 'display' || p === 'width' || p === 'height') css += `${p}:${v};`;
+    }
+    copy.setAttribute('style', css);
+    copy.removeAttribute('class');
+    if (tag === 'img' && node.currentSrc) copy.setAttribute('src', node.currentSrc);
+    node.childNodes.forEach((ch) => { const c = cloneWithInlineStyles(ch); if (c) copy.appendChild(c); });
+    return copy;
+  }
+  function loadImage(src) {
+    return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not draw the screenshot')); i.src = src; });
+  }
+  async function renderWithForeignObject(root, scale) {
+    const w = Math.ceil(root.scrollWidth), h = Math.ceil(root.scrollHeight);
+    const inlined = cloneWithInlineStyles(root);
+    inlined.style.position = 'static'; inlined.style.margin = '0'; inlined.style.zIndex = 'auto';
+    const xhtml = new XMLSerializer().serializeToString(inlined);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" viewBox="0 0 ${w} ${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">${xhtml}</foreignObject></svg>`;
+    const img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+    const canvas = document.createElement('canvas');
+    canvas.width = w * scale; canvas.height = h * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.toDataURL('image/png').slice(0, 10);   // throws here if the browser blocks this method
+    return canvas;
+  }
+
+  async function downloadPicture() {
+    el.backstage.hidden = true;
+    showLoading('Making a picture of your work…');
+    try {
+      const shot = await captureWork();
+      const a = document.createElement('a');
+      a.href = shot.dataUrl;
+      a.download = `${state.name} - ${ACT.title || 'Activity'}.${shot.mime === 'image/png' ? 'png' : 'jpg'}`.replace(/[\\/:*?"<>|]/g, '');
+      document.body.appendChild(a); a.click(); a.remove();
+      hideLoading();
+      toast('A picture of your work was downloaded.');
+    } catch (e) {
+      hideLoading();
+      showModal({ icon: '⚠️', title: 'Could not make the picture', html: esc(e.message || e), buttons: [{ label: 'OK', kind: 'primary', value: true }] });
+    }
+  }
+
+  /* ---------------------------------------------------------------------
+     10b. MORE WORD TOOLS – clipboard, format painter, case, effects,
+          paragraph tools, styles, find & replace, Tell me, views, help
+     --------------------------------------------------------------------- */
+  function currentEl() {
+    const sel = getSelection();
+    if (!sel || !sel.rangeCount || !inWork(sel.anchorNode)) return null;
+    return sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode;
+  }
+  function blockOf(node) {
+    let n = node && (node.nodeType === 3 ? node.parentElement : node);
+    while (n && n !== el.work) { if (n.matches && n.matches('p,h1,h2,h3,li,td')) return n; n = n.parentElement; }
+    return null;
+  }
+  function getSelectedBlocks() {
+    restoreSelection();
+    let sel = getSelection(); if (!sel.rangeCount) return [];
+    if (!blockOf(sel.getRangeAt(0).startContainer)) document.execCommand('formatBlock', false, '<p>');
+    sel = getSelection(); const r = sel.getRangeAt(0);
+    const out = $$('p,h1,h2,h3,li,td', el.work).filter((b) => r.intersectsNode(b) && !b.querySelector('p,h1,h2,h3,li'));
+    if (!out.length) { const b = blockOf(r.startContainer); if (b) out.push(b); }
+    return out;
+  }
+  function textNodesIn(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const out = []; let n;
+    while ((n = w.nextNode())) out.push(n);
+    return out;
+  }
+  function needSelection() {
+    restoreSelection();
+    const sel = getSelection();
+    if (!sel.rangeCount || sel.isCollapsed) { toast('First select some text with your mouse.'); return null; }
+    return sel;
+  }
+
+  function openMenu(btn, items, onPick) {
+    const box = document.createElement('div');
+    box.className = 'menu-list';
+    items.forEach(([label, value]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => { closePopover(); onPick(value); });
+      box.appendChild(b);
+    });
+    openPopover(btn, box);
+  }
+
+  async function doPaste() {
+    restoreSelection();
+    try {
+      const text = await navigator.clipboard.readText();
+      restoreSelection();
+      if (text) { document.execCommand('insertText', false, text); changed(); }
+      else toast('There is nothing to paste yet.');
+    } catch (e) { toast('Press Ctrl + V on the keyboard to paste.'); }
+  }
+  function clipCmd(cmd, keys) {
+    restoreSelection();
+    let ok = false; try { ok = document.execCommand(cmd); } catch (e) { ok = false; }
+    if (!ok) toast(`Press ${keys} on the keyboard.`);
+    else if (cmd === 'cut') changed();
+  }
+
+  function startPainter() {
+    if (state.painter) { endPainter(); return; }
+    restoreSelection();
+    const node = currentEl(); if (!node) { toast('Click on the text whose look you want to copy.'); return; }
+    const cs = getComputedStyle(node);
+    const q = (c) => { try { return document.queryCommandState(c); } catch (e) { return false; } };
+    let hl = ''; try { hl = document.queryCommandValue('hiliteColor') || document.queryCommandValue('backColor'); } catch (e) { hl = ''; }
+    state.painter = {
+      bold: q('bold'), italic: q('italic'), underline: q('underline'), strike: q('strikeThrough'),
+      color: cs.color, font: (cs.fontFamily.split(',')[0] || 'Calibri').replace(/["']/g, '').trim(),
+      size: Math.round(parseFloat(cs.fontSize) * 0.75), highlight: (!hl || /rgba?\(0, 0, 0, 0\)|transparent|rgb\(255, 255, 255\)/.test(hl)) ? '' : hl
+    };
+    el.work.classList.add('painter-on'); el.painterBtn.classList.add('active');
+    toast('Format Painter is on. Now select the text you want to change.');
+  }
+  function endPainter() { state.painter = null; el.work.classList.remove('painter-on'); el.painterBtn.classList.remove('active'); }
+  function applyPainter() {
+    const p = state.painter; if (!p) return;
+    const sel = getSelection();
+    if (!sel.rangeCount || sel.isCollapsed || !inWork(sel.anchorNode)) return;
+    endPainter();
+    document.execCommand('styleWithCSS', false, true);
+    document.execCommand('removeFormat');
+    if (p.bold) document.execCommand('bold');
+    if (p.italic) document.execCommand('italic');
+    if (p.underline) document.execCommand('underline');
+    if (p.strike) document.execCommand('strikeThrough');
+    document.execCommand('foreColor', false, p.color);
+    if (p.highlight) document.execCommand('hiliteColor', false, p.highlight);
+    document.execCommand('fontName', false, p.font);
+    saveSelection();
+    setFontSize(p.size);
+  }
+
+  function stepFont(dir) {
+    const sizes = Array.from(el.fontSize.options).filter((o) => !o.dataset.temp).map((o) => +o.value);
+    const cur = +el.fontSize.value || 11;
+    const next = dir > 0 ? (sizes.find((x) => x > cur) || cur + 10) : ([...sizes].reverse().find((x) => x < cur) || Math.max(1, cur - 1));
+    setFontSize(next);
+  }
+
+  function transformCase(mode) {
+    const sel = needSelection(); if (!sel) return;
+    const r = sel.getRangeAt(0);
+    const sc = r.startContainer, so = r.startOffset, ec = r.endContainer, eo = r.endOffset;
+    let capNext = true, prev = ' ';
+    textNodesIn(el.work).filter((t) => r.intersectsNode(t)).forEach((t) => {
+      const s0 = t === sc ? so : 0, e0 = t === ec ? eo : t.data.length;
+      let out = '';
+      for (const ch of t.data.slice(s0, e0)) {
+        let c = ch;
+        if (mode === 'lower') c = ch.toLowerCase();
+        else if (mode === 'upper') c = ch.toUpperCase();
+        else if (mode === 'toggle') c = ch === ch.toUpperCase() ? ch.toLowerCase() : ch.toUpperCase();
+        else if (mode === 'capitalize') c = /\s/.test(prev) ? ch.toUpperCase() : ch.toLowerCase();
+        else if (mode === 'sentence') {
+          if (/\p{L}/u.test(ch)) { c = capNext ? ch.toUpperCase() : ch.toLowerCase(); capNext = false; }
+          if (/[.!?]/.test(ch)) capNext = true;
+        }
+        out += c; prev = ch;
+      }
+      if (out.length === e0 - s0) t.data = t.data.slice(0, s0) + out + t.data.slice(e0);
+    });
+    try { const nr = document.createRange(); nr.setStart(sc, so); nr.setEnd(ec, eo); sel.removeAllRanges(); sel.addRange(nr); } catch (e) { /* ignore */ }
+    changed();
+  }
+
+  function textEffect(kind) {
+    const sel = needSelection(); if (!sel) return;
+    if (kind === 'none') {
+      const r = sel.getRangeAt(0);
+      $$('span', el.work).filter((sp) => r.intersectsNode(sp)).forEach((sp) => {
+        if (sp.style.webkitTextStroke) sp.style.color = '';
+        sp.style.textShadow = ''; sp.style.webkitTextStroke = '';
+      });
+      changed(); return;
+    }
+    const css = {
+      shadow: 'text-shadow:2px 2px 3px rgba(0,0,0,.45)',
+      outline: '-webkit-text-stroke:1px #1f3864;color:#ffffff',
+      glow: 'text-shadow:0 0 6px #5b9bd5,0 0 3px #5b9bd5'
+    }[kind];
+    const div = document.createElement('div'); div.appendChild(sel.getRangeAt(0).cloneContents());
+    document.execCommand('insertHTML', false, `<span style="${css}">${div.innerHTML}</span>`);
+    changed();
+  }
+
+  function sortBlocks() {
+    const blocks = getSelectedBlocks();
+    if (blocks.length < 2) { toast('Select two or more lines first, then click Sort.'); return; }
+    const parent = blocks[0].parentNode;
+    if (!blocks.every((b) => b.parentNode === parent)) { toast('Select lines from the same list or paragraph group.'); return; }
+    const key = (b) => b.textContent.trim().toLowerCase();
+    let sorted = [...blocks].sort((a, b) => key(a).localeCompare(key(b)));
+    if (sorted.every((b, i) => b === blocks[i])) sorted = sorted.reverse();   // click again for Z→A
+    const mark = document.createComment('');
+    parent.insertBefore(mark, blocks[0]);
+    sorted.forEach((b) => parent.insertBefore(b, mark));
+    mark.remove();
+    const r = document.createRange(); r.setStart(sorted[0], 0); r.setEnd(sorted[sorted.length - 1], sorted[sorted.length - 1].childNodes.length);
+    const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); saveSelection();
+    changed();
+  }
+
+  function paraBorder(kind) {
+    getSelectedBlocks().forEach((b) => {
+      b.style.borderTop = b.style.borderBottom = b.style.borderLeft = b.style.borderRight = ''; b.style.padding = '';
+      const line = '1.5px solid #000';
+      if (kind === 'bottom') b.style.borderBottom = line;
+      if (kind === 'top') b.style.borderTop = line;
+      if (kind === 'box') { b.style.border = line; b.style.padding = '2px 6px'; }
+    });
+    changed();
+  }
+
+  function applyStyle(kind) {
+    const tag = { normal: 'p', nospace: 'p', title: 'p', subtitle: 'p', h1: 'h1', h2: 'h2' }[kind] || 'p';
+    restoreSelection();
+    document.execCommand('formatBlock', false, `<${tag}>`);
+    getSelectedBlocks().forEach((b) => {
+      if (b.tagName.toLowerCase() !== tag) return;
+      b.classList.remove('nospace', 'title', 'subtitle');
+      if (['nospace', 'title', 'subtitle'].includes(kind)) b.classList.add(kind);
+      if (!b.className) b.removeAttribute('class');
+    });
+    changed(); updateToolbar();
+  }
+
+  /* Find & Replace */
+  function selectText(t, i, len) {
+    el.work.focus({ preventScroll: true });
+    const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + len);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r); saveSelection();
+    const host = t.parentElement; if (host && host.scrollIntoView) host.scrollIntoView({ block: 'center' });
+  }
+  function findNext() {
+    const q = el.findInput.value; if (!q) { el.findMsg.textContent = 'Type a word to find.'; return false; }
+    const ql = q.toLowerCase(), nodes = textNodesIn(el.work);
+    const sel = getSelection();
+    let startNode = null, startOff = 0;
+    if (sel.rangeCount && inWork(sel.focusNode)) { const r = sel.getRangeAt(0); startNode = r.endContainer; startOff = r.endOffset; }
+    let passed = !startNode || startNode.nodeType !== 3;
+    for (let pass = 0; pass < 2; pass++) {
+      for (const t of nodes) {
+        let from = 0;
+        if (!passed) { if (t !== startNode) continue; passed = true; from = startOff; }
+        const i = t.data.toLowerCase().indexOf(ql, from);
+        if (i >= 0) { selectText(t, i, q.length); el.findMsg.textContent = 'Found ✓'; el.findInput.focus(); return true; }
+      }
+      passed = true;
+    }
+    el.findMsg.textContent = 'No matches found.';
+    return false;
+  }
+  function replaceOne() {
+    const q = el.findInput.value; if (!q) { el.findMsg.textContent = 'Type a word to find.'; return; }
+    const sel = getSelection();
+    if (sel.rangeCount && !sel.isCollapsed && inWork(sel.anchorNode) && sel.toString().toLowerCase() === q.toLowerCase()) {
+      const r = sel.getRangeAt(0).cloneRange();
+      el.work.focus({ preventScroll: true }); sel.removeAllRanges(); sel.addRange(r);
+      document.execCommand('insertText', false, el.replaceInput.value);
+      changed();
+    }
+    findNext();
+  }
+  function replaceAll() {
+    const q = el.findInput.value; if (!q) { el.findMsg.textContent = 'Type a word to find.'; return; }
+    const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    let count = 0;
+    textNodesIn(el.work).forEach((t) => {
+      const m = t.data.match(re); if (!m) return;
+      count += m.length; t.data = t.data.replace(re, () => el.replaceInput.value);
+    });
+    el.findMsg.textContent = count ? `Replaced ${count} time${count === 1 ? '' : 's'} ✓` : 'No matches found.';
+    if (count) changed();
+  }
+
+  /* Tell me what you want to do */
+  const TELL = [
+    ['Bold', 'bold strong thick dark', '[data-cmd=bold]', 'home'], ['Italic', 'italic slant lean', '[data-cmd=italic]', 'home'],
+    ['Underline', 'underline line under', '[data-cmd=underline]', 'home'], ['Font Color', 'colour color font text red blue green', '[data-action=fontColor]', 'home'],
+    ['Highlight', 'highlight marker yellow', '[data-action=highlight]', 'home'], ['Font Size', 'size big bigger large small', '#fontSize', 'home'],
+    ['Font', 'font type face style letters', '#fontName', 'home'], ['Center', 'center centre middle align', '[data-cmd=justifyCenter]', 'home'],
+    ['Bullets', 'bullet bullets list dots points', '[data-cmd=insertUnorderedList]', 'home'], ['Numbering', 'number numbering numbers list', '[data-cmd=insertOrderedList]', 'home'],
+    ['Change Case', 'case capital capitals upper lower', '[data-action=changeCase]', 'home'], ['Heading 1', 'heading headings title style', '[data-style=h1]', 'home'],
+    ['Sort', 'sort order alphabet abc', '[data-action=sort]', 'home'], ['Find', 'find search look replace', '[data-action=editing]', 'home'],
+    ['Copy', 'copy duplicate', '[data-action=copy]', 'home'], ['Paste', 'paste', '[data-action=paste]', 'home'],
+    ['Insert Picture', 'picture pictures image photo insert', '[data-action=picture]', 'insert'], ['Insert Table', 'table grid rows columns', '[data-action=table]', 'insert'],
+    ['Insert Icon', 'icon icons emoji smiley', '[data-action=icons]', 'insert'], ['Draw', 'draw drawing pen paint sketch', '[data-action=drawing]', 'draw'],
+    ['Page Color', 'page colour color background', '#pageColors', 'design'], ['Page Border', 'border borders frame', '[data-pborder=box]', 'design'],
+    ['Margins', 'margin margins', '.margin-btn[data-margin="96"]', 'layout'], ['Landscape', 'landscape orientation sideways', '[data-orient=landscape]', 'layout'],
+    ['Word Count', 'count words how many', '[data-action=wordCount]', 'review'], ['Spelling', 'spelling spell check mistakes', '[data-action=spelling]', 'review'],
+    ['Read Aloud', 'read aloud speak voice listen', '[data-action=readAloud]', 'review'], ['Zoom', 'zoom bigger smaller', '[data-action=zoomIn]', 'view'],
+    ['Undo', 'undo back mistake', '[data-action=undo]', 'home']
+  ];
+  function initTellMe() {
+    let results = [];
+    const run = (item) => {
+      closePopover(); el.tellMe.value = ''; el.tellMe.blur();
+      const [, , selector, tab] = item;
+      if (tab) switchTab(tab);
+      const scope = tab ? $(`.ribbon-panel[data-panel="${tab}"]`) : document;
+      const target = (scope && $(selector, scope)) || $(selector);
+      if (!target) return;
+      target.animate([{ boxShadow: '0 0 0 3px #ffb900' }, { boxShadow: '0 0 0 3px transparent' }], { duration: 1600 });
+      if (target.tagName === 'SELECT') { target.focus(); return; }
+      if (target.tagName === 'BUTTON') setTimeout(() => target.click(), 120);
+    };
+    const show = () => {
+      const words = el.tellMe.value.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) { closePopover(); return; }
+      results = TELL.filter(([label, keys]) => words.every((w) => (label + ' ' + keys).toLowerCase().includes(w))).slice(0, 7);
+      const box = document.createElement('div'); box.className = 'tell-list';
+      if (!results.length) box.innerHTML = '<p class="pop-title" style="margin:6px 8px">No matching commands</p>';
+      results.forEach((item, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = item[0];
+        if (i === 0) b.classList.add('hot');
+        b.addEventListener('mousedown', (e) => e.preventDefault());
+        b.addEventListener('click', () => run(item));
+        box.appendChild(b);
+      });
+      openPopover(el.tellMe, box);
+    };
+    el.tellMe.addEventListener('input', show);
+    el.tellMe.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && results[0]) { e.preventDefault(); run(results[0]); }
+      if (e.key === 'Escape') { closePopover(); el.tellMe.value = ''; el.tellMe.blur(); }
+    });
+  }
+
+  /* Views: Read Mode / Print Layout / Web Layout */
+  function setView(v) {
+    state.view = v;
+    el.app.classList.toggle('view-read', v === 'read');
+    el.app.classList.toggle('view-web', v === 'web');
+    el.work.setAttribute('contenteditable', v === 'read' ? 'false' : 'true');
+    $$('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
+    if (v === 'read') toast('Read Mode: to type again, click the Print Layout button at the bottom right.');
+    if (v === 'web') setZoom(1); else zoomFitIfNeeded();
+    setTimeout(drawRuler, 0);
+  }
+
+  /* Help tab */
+  const HELP = {
+    picture: ['🖼️', 'How do I add a picture?', 'Click the <b>Insert</b> tab, then <b>Pictures</b>, and choose a picture from the computer. Click the picture to make it bigger or smaller.'],
+    format: ['🅱️', 'How do I change my text?', '1. Select the words with your mouse.<br>2. On the <b>Home</b> tab, click <b>B</b> for bold, change the size, or click the <b>A</b> button to choose a colour.'],
+    draw: ['✏️', 'How do I draw?', 'Click <b>Insert → Drawing</b> (or the <b>Draw</b> tab). A box appears on your page. Draw inside it with the mouse or your finger. Choose colours and sizes in the <b>Draw</b> tab.'],
+    save: ['💾', 'Is my work saved?', 'Yes. Your work is saved on this computer while you work. To keep a copy, click <b>File → Download a picture</b>.']
+  };
+  function showHelp(key) {
+    const h = HELP[key]; if (!h) return;
+    showModal({ icon: h[0], title: h[1], html: h[2], buttons: [{ label: 'OK', kind: 'primary', value: true }] });
+  }
+
+  /* ---------------------------------------------------------------------
+     11. DIALOGS, TOAST, FILE MENU
+     --------------------------------------------------------------------- */
+  let modalResolve = null;
+  function showModal({ icon = '', title = '', html = '', buttons = [{ label: 'OK', kind: 'primary', value: true }] }) {
+    if (modalResolve) modalResolve(undefined);
+    el.modalIcon.textContent = icon;
+    el.modalTitle.innerHTML = title;
+    el.modalBody.innerHTML = html;
+    el.modalActions.innerHTML = '';
+    return new Promise((resolve) => {
+      modalResolve = resolve;
+      buttons.forEach((b) => {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'mbtn' + (b.kind ? ' ' + b.kind : '');
+        btn.textContent = b.label;
+        btn.addEventListener('click', () => { el.modal.hidden = true; modalResolve = null; resolve(b.value); });
+        el.modalActions.appendChild(btn);
+      });
+      el.modal.hidden = false;
+      const primary = el.modalActions.querySelector('.primary, .success') || el.modalActions.lastElementChild;
+      if (primary) setTimeout(() => primary.focus(), 30);
+    });
+  }
+
+  function showLoading(text) { el.loadingText.textContent = text; el.loading.hidden = false; }
+  function hideLoading() { el.loading.hidden = true; }
+
+  let toastTimer;
+  function toast(msg, actionLabel, onAction) {
+    el.toast.textContent = msg;
+    if (actionLabel) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'toast-action'; b.textContent = actionLabel;
+      b.addEventListener('click', () => { el.toast.hidden = true; onAction(); });
+      el.toast.appendChild(b);
+    }
+    el.toast.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.toast.hidden = true; }, actionLabel ? 8000 : 3500);
+  }
+
+  function openBackstage() {
+    el.bsName.textContent = state.name + (state.klass ? ` (${state.klass})` : '');
+    el.bsActivity.textContent = ACT.title || '';
+    el.bsSaved.textContent = state.lastSavedAt ? `${dateStr(state.lastSavedAt)}, ${timeStr(state.lastSavedAt)}` : 'Not yet';
+    el.backstage.hidden = false;
+  }
+
+  /* --------------------------------------------------------------------- */
+  renderIcons();
+  initWelcome();
+  initRibbon();
+
+  // Exposed for automated testing only
+  window.__activity = { state, captureWork, isWorkEmpty, wordCount };
+})();
+</script>
+</body>
+</html>
